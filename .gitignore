@@ -1,0 +1,14 @@
+build/
+web-build/
+android-build*/
+lil_engine_sdk/
+lil_config.ini
+
+android/app/src/main/assets/assets
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/**/.externalNativeBuild/
+android/local.properties
+android/captures/

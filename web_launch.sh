@@ -1,0 +1,1 @@
+emrun web-build/index.html --browser chromium

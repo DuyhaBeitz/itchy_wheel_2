@@ -1,0 +1,553 @@
+{
+    "font_settings": [],
+    "sound_settings": [],
+    "texture_settings": [
+        {
+            "key": "heightmap.png",
+            "value": {
+                "pixel_format": 4,
+                "filter": 0,
+                "wrap": 1
+            }
+        },
+        {
+            "key": "skybox_1.png",
+            "value": {
+                "pixel_format": 7,
+                "filter": 0,
+                "wrap": 1
+            }
+        }
+    ],
+    "model_settings": [
+        {
+            "key": "Gen_Heightmap_From_heightmap.png",
+            "value": {
+                "material_settings": [
+                    {
+                        "uvScale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "uvOffset": {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        "albedo": {
+                            "texture_key": "heightmap.png",
+                            "color": {
+                                "r": 255,
+                                "g": 255,
+                                "b": 255,
+                                "a": 255
+                            }
+                        },
+                        "normal": {
+                            "texture_key": "None",
+                            "scale": 1.0
+                        },
+                        "emission": {
+                            "texture_key": "None",
+                            "energy": 1.0
+                        },
+                        "orm": {
+                            "texture_key": "None",
+                            "occlusion": 1.0,
+                            "roughness": 0.5,
+                            "metalness": 0.0,
+                            "specular": 0.0
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "animation_lib_keys": [],
+    "Lil::World()": {
+        "m_simulation_going": false,
+        "m_components": [
+            {
+                "key": {
+                    "value0": "0c2196b4-4b85-4daf-90ae-5c4941120212"
+                },
+                "value": {
+                    "polymorphic_id": 2147483649,
+                    "polymorphic_name": "LightComponent",
+                    "ptr_wrapper": {
+                        "valid": 1,
+                        "data": {
+                            "value0": {
+                                "value0": {
+                                    "value0": {
+                                        "value0": {
+                                            "value0": "0c2196b4-4b85-4daf-90ae-5c4941120212"
+                                        }
+                                    },
+                                    "value1": {
+                                        "value0": {
+                                            "translation": {
+                                                "x": 63.81513595581055,
+                                                "y": 18.68398666381836,
+                                                "z": 77.21273803710938
+                                            },
+                                            "rotation": {
+                                                "x": 0.0,
+                                                "y": 0.0,
+                                                "z": 0.0,
+                                                "w": 1.0
+                                            },
+                                            "scale": {
+                                                "x": 128.0,
+                                                "y": 2.0,
+                                                "z": 128.0
+                                            }
+                                        }
+                                    },
+                                    "m_visible": true,
+                                    "m_raycast_active": true
+                                },
+                                "m_local_transform": {
+                                    "translation": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0
+                                    },
+                                    "rotation": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0,
+                                        "w": 1.0
+                                    },
+                                    "scale": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                    }
+                                },
+                                "m_is_required": false
+                            },
+                            "m_enabled": true,
+                            "m_lumen": 1.0,
+                            "m_color": {
+                                "r": 255,
+                                "g": 255,
+                                "b": 255,
+                                "a": 255
+                            },
+                            "m_type": 0,
+                            "m_cast_shadows": true,
+                            "m_range": 10.0,
+                            "m_shadow_softness": 1.0,
+                            "m_depth_bias": 0.0010000000474974514
+                        }
+                    }
+                }
+            },
+            {
+                "key": {
+                    "value0": "09aa0832-5fec-48cf-a700-3dd969a9894d"
+                },
+                "value": {
+                    "polymorphic_id": 2147483650,
+                    "polymorphic_name": "ColliderComponent",
+                    "ptr_wrapper": {
+                        "valid": 1,
+                        "data": {
+                            "value0": {
+                                "value0": {
+                                    "value0": {
+                                        "value0": {
+                                            "value0": "09aa0832-5fec-48cf-a700-3dd969a9894d"
+                                        }
+                                    },
+                                    "value1": {
+                                        "value0": {
+                                            "translation": {
+                                                "x": 63.81513595581055,
+                                                "y": 18.68398666381836,
+                                                "z": 77.21273803710938
+                                            },
+                                            "rotation": {
+                                                "x": 0.0,
+                                                "y": 0.0,
+                                                "z": 0.0,
+                                                "w": 1.0
+                                            },
+                                            "scale": {
+                                                "x": 128.0,
+                                                "y": 2.0,
+                                                "z": 128.0
+                                            }
+                                        }
+                                    },
+                                    "m_visible": true,
+                                    "m_raycast_active": true
+                                },
+                                "m_local_transform": {
+                                    "translation": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0
+                                    },
+                                    "rotation": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0,
+                                        "w": 1.0
+                                    },
+                                    "scale": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                    }
+                                },
+                                "m_is_required": true
+                            },
+                            "m_shapes": [
+                                {
+                                    "m_type": 2,
+                                    "m_local_position": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0
+                                    },
+                                    "m_local_rotation": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0,
+                                        "w": 1.0
+                                    },
+                                    "m_radius": 1.0,
+                                    "m_half_extends": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                    },
+                                    "m_heightmap_texture_key": "heightmap.png",
+                                    "m_map_size": {
+                                        "x": 128.0,
+                                        "y": 2.0,
+                                        "z": 128.0
+                                    }
+                                }
+                            ],
+                            "m_type": 0,
+                            "m_linear_velocity": {
+                                "x": 0.0,
+                                "y": 0.0,
+                                "z": 0.0
+                            },
+                            "m_angular_velocity": {
+                                "x": 0.0,
+                                "y": 0.0,
+                                "z": 0.0
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "key": {
+                    "value0": "35320a31-1cad-474d-adac-495ac59f4e11"
+                },
+                "value": {
+                    "polymorphic_id": 2147483651,
+                    "polymorphic_name": "ModelComponent",
+                    "ptr_wrapper": {
+                        "valid": 1,
+                        "data": {
+                            "value0": {
+                                "value0": {
+                                    "value0": {
+                                        "value0": {
+                                            "value0": "35320a31-1cad-474d-adac-495ac59f4e11"
+                                        }
+                                    },
+                                    "value1": {
+                                        "value0": {
+                                            "translation": {
+                                                "x": 63.81513595581055,
+                                                "y": 18.68398666381836,
+                                                "z": 77.21273803710938
+                                            },
+                                            "rotation": {
+                                                "x": 0.0,
+                                                "y": 0.0,
+                                                "z": 0.0,
+                                                "w": 1.0
+                                            },
+                                            "scale": {
+                                                "x": 128.0,
+                                                "y": 2.0,
+                                                "z": 128.0
+                                            }
+                                        }
+                                    },
+                                    "m_visible": true,
+                                    "m_raycast_active": true
+                                },
+                                "m_local_transform": {
+                                    "translation": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0
+                                    },
+                                    "rotation": {
+                                        "x": 0.0,
+                                        "y": 0.0,
+                                        "z": 0.0,
+                                        "w": 1.0
+                                    },
+                                    "scale": {
+                                        "x": 1.0,
+                                        "y": 1.0,
+                                        "z": 1.0
+                                    }
+                                },
+                                "m_is_required": true
+                            },
+                            "m_model_key": "Gen_Heightmap_From_heightmap.png"
+                        }
+                    }
+                }
+            }
+        ],
+        "m_actors": [
+            {
+                "key": {
+                    "value0": "2f3233b4-95ce-46b2-8d43-6f02e8b94835"
+                },
+                "value": {
+                    "polymorphic_id": 1073741824,
+                    "ptr_wrapper": {
+                        "valid": 1,
+                        "data": {
+                            "component_ids": [],
+                            "value0": {
+                                "value0": {
+                                    "value0": {
+                                        "value0": "2f3233b4-95ce-46b2-8d43-6f02e8b94835"
+                                    }
+                                },
+                                "value1": {
+                                    "value0": {
+                                        "translation": {
+                                            "x": 49.06050491333008,
+                                            "y": 22.814369201660158,
+                                            "z": 81.80433654785156
+                                        },
+                                        "rotation": {
+                                            "x": 0.0,
+                                            "y": 0.0,
+                                            "z": 0.0,
+                                            "w": 1.0
+                                        },
+                                        "scale": {
+                                            "x": 1.0,
+                                            "y": 1.0,
+                                            "z": 1.0
+                                        }
+                                    }
+                                },
+                                "m_visible": true,
+                                "m_raycast_active": true
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "key": {
+                    "value0": "5b4b1e54-8f80-4189-8bca-11a105f3e779"
+                },
+                "value": {
+                    "polymorphic_id": 2147483652,
+                    "polymorphic_name": "Heightmap",
+                    "ptr_wrapper": {
+                        "valid": 1,
+                        "data": {
+                            "value0": {
+                                "component_ids": [
+                                    {
+                                        "value0": "35320a31-1cad-474d-adac-495ac59f4e11"
+                                    },
+                                    {
+                                        "value0": "09aa0832-5fec-48cf-a700-3dd969a9894d"
+                                    },
+                                    {
+                                        "value0": "0c2196b4-4b85-4daf-90ae-5c4941120212"
+                                    }
+                                ],
+                                "value0": {
+                                    "value0": {
+                                        "value0": {
+                                            "value0": "5b4b1e54-8f80-4189-8bca-11a105f3e779"
+                                        }
+                                    },
+                                    "value1": {
+                                        "value0": {
+                                            "translation": {
+                                                "x": 63.81513595581055,
+                                                "y": 18.68398666381836,
+                                                "z": 77.21273803710938
+                                            },
+                                            "rotation": {
+                                                "x": 0.0,
+                                                "y": 0.0,
+                                                "z": 0.0,
+                                                "w": 1.0
+                                            },
+                                            "scale": {
+                                                "x": 128.0,
+                                                "y": 2.0,
+                                                "z": 128.0
+                                            }
+                                        }
+                                    },
+                                    "m_visible": true,
+                                    "m_raycast_active": true
+                                }
+                            },
+                            "m_heightmap_texture_key": "heightmap.png",
+                            "m_model": "35320a31-1cad-474d-adac-495ac59f4e11",
+                            "m_collider": "09aa0832-5fec-48cf-a700-3dd969a9894d"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "Lil::Environment()": {
+        "background": {
+            "value0": {
+                "r": 0,
+                "g": 0,
+                "b": 0,
+                "a": 255
+            },
+            "value1": 1.0,
+            "value2": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "w": 1.0
+            },
+            "value3": "skybox_1.png",
+            "value4": 0.0
+        },
+        "ambient": {
+            "value0": {
+                "r": 100,
+                "g": 100,
+                "b": 100,
+                "a": 255
+            },
+            "value1": 1.0
+        },
+        "ssao": {
+            "value0": 0.019999999552965165,
+            "value1": false,
+            "value2": 1.0,
+            "value3": 1.0,
+            "value4": 1.0,
+            "value5": 0.5,
+            "value6": 16
+        },
+        "ssil": {
+            "value0": 1.0,
+            "value1": 1.0,
+            "value2": 0.019999999552965165,
+            "value3": false,
+            "value4": 1.0,
+            "value5": 1.0,
+            "value6": 0.5,
+            "value7": 8
+        },
+        "ssgi": {
+            "value0": 2,
+            "value1": 1.0,
+            "value2": 0.10000000149011612,
+            "value3": false,
+            "value4": 1.0,
+            "value5": 1.0,
+            "value6": 2
+        },
+        "ssr": {
+            "value0": 8,
+            "value1": 0.10000000149011612,
+            "value2": false,
+            "value3": 50.0,
+            "value4": 64,
+            "value5": 0.10000000149011612,
+            "value6": 0.10000000149011612
+        },
+        "fog": {
+            "value0": {
+                "r": 200,
+                "g": 200,
+                "b": 200,
+                "a": 255
+            },
+            "value1": 0.009999999776482582,
+            "value2": 100.0,
+            "value3": 0,
+            "value4": 0.5,
+            "value5": 1.0
+        },
+        "volumetricFog": {
+            "value0": 0.0,
+            "value1": 0.0,
+            "value2": {
+                "r": 0,
+                "g": 0,
+                "b": 0,
+                "a": 255
+            },
+            "value3": 0.0,
+            "value4": false,
+            "value5": 64.0,
+            "value6": {
+                "r": 255,
+                "g": 255,
+                "b": 255,
+                "a": 255
+            },
+            "value7": 0.10000000149011612,
+            "value8": 0.5,
+            "value9": 1.0
+        },
+        "dof": {
+            "value0": 10.0,
+            "value1": 1.0,
+            "value2": 20.0,
+            "value3": 0,
+            "value4": 1.0
+        },
+        "bloom": {
+            "value0": 1.0,
+            "value1": 0.05000000074505806,
+            "value2": 0.5,
+            "value3": 0,
+            "value4": 0.5,
+            "value5": 0.0
+        },
+        "autoExposure": {
+            "value0": 3.0,
+            "value1": 1.0,
+            "value2": false,
+            "value3": 0.0,
+            "value4": 5.0,
+            "value5": -5.0
+        },
+        "tonemap": {
+            "value0": 1.0,
+            "value1": 0,
+            "value2": 1.0
+        },
+        "color": {
+            "value0": 1.0,
+            "value1": 1.0,
+            "value2": 1.0
+        }
+    }
+}
