@@ -1,0 +1,384 @@
+#include "CityBuilder.hpp"
+#include "BuildingGeneratorComponent.hpp"
+#include "ItchyWheelPack.hpp"
+#include "LilEngine.hpp"
+#include "CityModel.hpp"
+#include "utils/ColliderHelper.hpp"
+
+#include <cmath>
+#include <deque>
+#include <random>
+#include <unordered_map>
+
+// The SDK exports the current BeginView state from Frame.cpp but has no
+// public camera accessor. The editor and game both set these before Draw.
+namespace Lil::Render {
+extern Camera3D* s_camera;
+extern RenderTexture2D* s_target;
+}
+
+namespace {
+using ModelKey = Lil::Assets::Model;
+
+struct StreetSet {
+    const char* road;
+    const char* curb;
+};
+
+constexpr StreetSet streets[] = {
+    {"Road_01", "Curb_straight_01"},
+    {"U_shape_Crossroad_01", "Curb_angle_U_shape_01"},
+    {"T_shape_Crossroad_01", "Curb_angle_T_shape_01"},
+    {"X_shape_Crossroad_01", "Curb_angle_X_shape_01"}
+};
+
+ModelKey StreetModel(const std::string& name) {
+    for (const auto& asset : ItchyWheel::Assets()) {
+        if (asset.value("name", "") != name) continue;
+        ModelKey key(ItchyWheel::Root + asset.at("path").get<std::string>());
+        if (!Lil::Assets::ModelExists(key))
+            Lil::Assets::ModelAdd(key, Lil::Assets::AssetPath(key.Key()));
+        if (Lil::Assets::ModelExists(key)) return key;
+        break;
+    }
+    TraceLog(LOG_WARNING, "Missing city model: %s", name.c_str());
+    return {};
+}
+
+Transform Placement(City::Cell p, int turns, float y = 0) {
+    auto pos = p.Center();
+    pos.y = y;
+    return {pos, QuaternionFromAxisAngle({0,1,0}, -turns * PI / 2), {1,1,1}};
+}
+
+Vector3 ToLocalVector(const Transform& t, Vector3 v) {
+    return Vector3Divide(Vector3RotateByQuaternion(v, QuaternionInvert(t.rotation)), t.scale);
+}
+
+Vector3 ToWorldVector(const Transform& t, Vector3 v) {
+    return Vector3RotateByQuaternion(Vector3Multiply(v, t.scale), t.rotation);
+}
+
+bool HasScale(const Transform& t) {
+    return t.scale.x != 0 && t.scale.y != 0 && t.scale.z != 0;
+}
+
+// The renderer skips per-instance frustum tests. Test the model bounds here
+// and leave a small margin for shadow casters just outside the viewport.
+struct View {
+    Camera3D camera{};
+    float aspect = 0;
+    Vector3 forward{}, right{}, up{};
+    float halfX = 0, halfY = 0, marginX = 0, marginY = 0;
+
+    bool Update() {
+        using namespace Lil::Render;
+        if (!s_camera) return false;
+        const auto& c = *s_camera;
+        const int w = s_target ? s_target->texture.width : GetRenderWidth();
+        const int h = s_target ? s_target->texture.height : GetRenderHeight();
+        const float ratio = h > 0 ? float(w) / h : 1;
+        if (ratio == aspect && c.projection == camera.projection && c.fovy == camera.fovy &&
+            Vector3Equals(c.position, camera.position) && Vector3Equals(c.target, camera.target) &&
+            Vector3Equals(c.up, camera.up)) return false;
+        camera = c;
+        aspect = ratio;
+        forward = Vector3Normalize(Vector3Subtract(c.target, c.position));
+        right = Vector3Normalize(Vector3CrossProduct(forward, c.up));
+        up = Vector3CrossProduct(right, forward);
+        const bool perspective = c.projection == CAMERA_PERSPECTIVE;
+        halfY = perspective ? std::tan(c.fovy * DEG2RAD / 2) : c.fovy / 2;
+        halfX = halfY * aspect;
+        marginX = perspective ? std::sqrt(1 + halfX * halfX) : 1;
+        marginY = perspective ? std::sqrt(1 + halfY * halfY) : 1;
+        return true;
+    }
+
+    bool Visible(Vector3 center, float radius) const {
+        if (!aspect) return true;
+        const auto delta = Vector3Subtract(center, camera.position);
+        const float depth = Vector3DotProduct(forward, delta);
+        radius += City::TileSize;
+        if (depth < -radius) return false;
+        const float factor = camera.projection == CAMERA_PERSPECTIVE ? depth : 1;
+        return std::abs(Vector3DotProduct(right, delta)) <= factor * halfX + radius * marginX &&
+               std::abs(Vector3DotProduct(up, delta)) <= factor * halfY + radius * marginY;
+    }
+};
+
+struct Batch {
+    struct Item {
+        Transform transform;
+        Vector3 center;
+        float radius;
+        bool visible = false;
+    };
+    CityModel model;
+    std::vector<Item> items;
+    BoundingBox bounds{};
+
+    explicit Batch(const ModelKey& key) : model(key), bounds(Lil::Assets::ModelBounds(key)) {}
+
+    void Reset() {
+        items.clear();
+        model.Reset();
+    }
+
+    const Item& Add(Transform t) {
+        const auto center = Vector3Scale(Vector3Add(bounds.min, bounds.max), 0.5f);
+        const auto size = Vector3Multiply(Vector3Subtract(bounds.max, bounds.min), t.scale);
+        items.push_back({t, Vector3Add(t.translation, ToWorldVector(t, center)), Vector3Length(size) / 2});
+        return items.back();
+    }
+
+    void Draw(const View& view, bool changed) {
+        if (items.empty()) return;
+        bool dirty = false;
+        if (changed) {
+            for (auto& item : items) {
+                const bool visible = view.Visible(item.center, item.radius);
+                dirty |= visible != item.visible;
+                item.visible = visible;
+            }
+            if (dirty) {
+                model.Reset();
+                for (const auto& item : items)
+                    if (item.visible) model.Add(item.transform);
+            }
+        }
+        model.Draw(dirty);
+    }
+};
+
+using Batches = std::unordered_map<ModelKey, Batch>;
+
+struct PlacedBuilding {
+    BuildingGeneratorComponent building;
+    float radius = 0;
+
+    PlacedBuilding(int seed, City::Lot lot) : building(seed, int(lot.shape)) {
+        building.Local() = Placement(lot.pivot, lot.turns, City::Surface);
+    }
+};
+}
+
+struct CityBuilder::Generated {
+    Lil::Assets::Texture map;
+    unsigned textureId;
+    int seed;
+    City::Layout layout;
+    Transform transform = TRANSFORM_EMPTY;
+    bool collides = false;
+    std::unordered_map<ModelKey, std::vector<Transform>> tiles;
+    std::deque<PlacedBuilding> buildings;
+    Batches streets, floors;
+    View view;
+    bool streetsChanged = true, floorsChanged = true;
+    JPH::BodyID ground;
+
+    Generated(const CityBuilder& owner, unsigned id, const Image& image)
+        : map(owner.m_map), textureId(id), seed(owner.m_seed), layout(image) {}
+
+    void ClearGround() {
+        if (ground.IsInvalid()) return;
+        auto& bodies = Lil::Physics().GetBodyInterface();
+        bodies.RemoveBody(ground);
+        bodies.DestroyBody(ground);
+        ground = {};
+    }
+    ~Generated() { ClearGround(); }
+};
+
+CityBuilder::CityBuilder() = default;
+CityBuilder::~CityBuilder() = default;
+
+void CityBuilder::Generate() {
+    m_rebuild = false;
+    m_city.reset();
+    if (!m_map.IsSet() || !Lil::Assets::TextureExists(m_map)) return;
+    const auto* texture = Lil::Assets::GetTextureData(m_map);
+    if (!texture) return;
+    Image image = LoadImageFromTexture(*texture);
+    if (!image.data) return;
+    m_city = std::make_unique<Generated>(*this, texture->id, image);
+    UnloadImage(image);
+
+    const auto& layout = m_city->layout;
+    std::unordered_map<std::string, ModelKey> models;
+    auto tile = [&](const char* name, City::Cell p, int turns) {
+        auto [it, added] = models.try_emplace(name);
+        if (added) it->second = StreetModel(name);
+        if (it->second.IsSet()) m_city->tiles[it->second].push_back(Placement(p, turns));
+    };
+    for (int z = 0; z < layout.Height(); ++z) {
+        for (int x = 0; x < layout.Width(); ++x) {
+            City::Cell p{x,z};
+            if (!layout.IsRoad(p)) {
+                tile("Sidewalk_01", p, 0);
+                continue;
+            }
+            const auto [junction, turns] = layout.RoadTile(p);
+            const auto& set = streets[static_cast<int>(junction)];
+            tile(set.road, p, turns);
+            // The straight curb runs along Z while the road markings run along X.
+            tile(set.curb, p, turns + (junction == City::Junction::Straight));
+            // The T curb supplies a continuous barrier across its closed side.
+            if (const int cap = layout.EndCap(p); cap >= 0)
+                tile("Curb_angle_T_shape_01", p, cap);
+        }
+    }
+
+    std::mt19937 rng(m_seed);
+    for (const auto& lot : layout.Buildings())
+        m_city->buildings.emplace_back(rng() & 0x7fffffff, lot);
+    UpdateInstances(true);
+}
+
+void CityBuilder::UpdateInstances(bool mapChanged) {
+    auto& city = *m_city;
+    const auto& old = city.transform;
+    const bool moved = mapChanged || !Vector3Equals(old.translation, m_transform.translation)
+        || !QuaternionEquals(old.rotation, m_transform.rotation) || !Vector3Equals(old.scale, m_transform.scale);
+    const bool reroll = city.seed != m_seed;
+    const bool physicsChanged = moved || city.collides != m_collides;
+    if (!physicsChanged && !reroll) return;
+
+    city.transform = m_transform;
+    city.collides = m_collides;
+    city.seed = m_seed;
+
+    if (moved) {
+        for (auto& [key, batch] : city.streets) batch.Reset();
+        for (const auto& [key, placements] : city.tiles) {
+            auto& batch = city.streets.try_emplace(key, key).first->second;
+            batch.items.reserve(placements.size());
+            for (const auto& local : placements)
+                batch.Add(ApplyLocalTransform(m_transform, local));
+        }
+        city.streetsChanged = true;
+    }
+
+    if (moved || reroll) {
+        for (auto& [key, batch] : city.floors) batch.Reset();
+        city.floorsChanged = true;
+    }
+    std::mt19937 rng(m_seed);
+    for (auto& [building, radius] : city.buildings) {
+        if (moved) building.ApplyParentTransform(m_transform);
+        if (reroll) {
+            building.m_seed = rng() & 0x7fffffff;
+            building.Randomize(building.m_shape);
+        }
+        if (mapChanged || reroll) building.BuildPieces();
+        building.m_collides = m_collides;
+        building.SyncCollisions();
+        if (moved || reroll) {
+            radius = 0;
+            for (const auto& piece : building.m_pieces) {
+                const auto& key = piece.model_key;
+                auto& batch = city.floors.try_emplace(key, key).first->second;
+                const auto& item = batch.Add(building.PieceTransform(piece));
+                radius = std::max(radius, Vector3Distance(building.GetPosition(), item.center) + item.radius);
+            }
+        }
+    }
+
+    if (!physicsChanged) return;
+    city.ClearGround();
+    // Road and sidewalk surfaces are coplanar. One slab avoids seams under wheels.
+    if (!m_collides || !HasScale(m_transform) || !Lil::Physics().GetSystem()) return;
+    const Vector3 half{city.layout.Width() * City::TileSize / 2, City::Surface / 2,
+                       city.layout.Height() * City::TileSize / 2};
+    const auto center = Vector3Subtract(half, {City::TileSize / 2, 0, City::TileSize / 2});
+    const auto position = Vector3Add(m_transform.translation, ToWorldVector(m_transform, center));
+    const auto size = JphVector3(Vector3Multiply(m_transform.scale, half)).Abs();
+    JPH::BodyCreationSettings settings(new JPH::BoxShape(size, 0), JphVector3(position),
+        JphQuat(m_transform.rotation), JPH::EMotionType::Static, JPH::Layers::NON_MOVING);
+    city.ground = Lil::Physics().GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::DontActivate);
+}
+
+void CityBuilder::LayoutUpdate() {
+    Actor::LayoutUpdate();
+    const auto* texture = m_map.IsSet() && Lil::Assets::TextureExists(m_map)
+        ? Lil::Assets::GetTextureData(m_map) : nullptr;
+    if (!texture) {
+        m_city.reset();
+        m_rebuild = false;
+        return;
+    }
+    if (!m_city || m_rebuild || m_city->map != m_map || m_city->textureId != texture->id) {
+        Generate();
+        return;
+    }
+    UpdateInstances();
+}
+
+void CityBuilder::Draw() {
+    Actor::Draw();
+    if (!m_city) return;
+    auto& city = *m_city;
+    const bool viewChanged = city.view.Update();
+    for (auto& [key, batch] : city.streets) batch.Draw(city.view, viewChanged || city.streetsChanged);
+    for (auto& [key, batch] : city.floors) batch.Draw(city.view, viewChanged || city.floorsChanged);
+    city.streetsChanged = city.floorsChanged = false;
+}
+
+void CityBuilder::DebugDraw() {
+    Actor::DebugDraw();
+    if (!m_city) return;
+    if (!m_city->ground.IsInvalid()) DrawDebugPhysicsBody(m_city->ground);
+    if (!m_city->collides) return;
+    for (auto& [building, radius] : m_city->buildings)
+        if (m_city->view.Visible(building.GetPosition(), radius)) building.DebugDraw();
+}
+
+RayCollision CityBuilder::Raycast(Ray ray) const {
+    auto closest = Actor::Raycast(ray);
+    if (!m_city || !HasScale(m_transform)) return closest;
+    const auto origin = ToLocalVector(m_transform, Vector3Subtract(ray.position, m_transform.translation));
+    const auto direction = ToLocalVector(m_transform, ray.direction);
+    if (direction.y != 0) {
+        const float distance = (City::Surface - origin.y) / direction.y;
+        const auto p = Vector3Add(origin, Vector3Scale(direction, distance));
+        const float x = p.x / City::TileSize + 0.5f, z = p.z / City::TileSize + 0.5f;
+        if (distance >= 0 && (!closest.hit || distance < closest.distance)
+            && x >= 0 && x < m_city->layout.Width() && z >= 0 && z < m_city->layout.Height())
+            closest = {true, distance, Vector3Add(ray.position, Vector3Scale(ray.direction, distance)),
+                       Vector3RotateByQuaternion({0,1,0}, m_transform.rotation)};
+    }
+    // Picking includes offscreen geometry. Only query a detailed mesh when
+    // the ray intersects its cached bounding sphere before the nearest hit.
+    for (const auto& [key, batch] : m_city->floors) {
+        for (const auto& item : batch.items) {
+            const auto delta = Vector3Subtract(item.center, ray.position);
+            const float along = Vector3DotProduct(delta, ray.direction);
+            if (along < -item.radius || (closest.hit && along - item.radius > closest.distance)) continue;
+            if (Vector3LengthSqr(delta) - along * along > item.radius * item.radius) continue;
+            const auto hit = Lil::Assets::ModelRaycast(key, ray, item.transform);
+            if (hit.hit && (!closest.hit || hit.distance < closest.distance)) closest = hit;
+        }
+    }
+    return closest;
+}
+
+Road::Lane CityBuilder::GetLaneAt(Vector3 position, Road::Side side, float offset,
+                                   Vector3 heading, Vector3 exit) const {
+    if (!m_city || !HasScale(m_transform)) return {};
+    const auto local = ToLocalVector(m_transform, Vector3Subtract(position, m_transform.translation));
+    auto lane = m_city->layout.Sample(local, side, offset,
+        ToLocalVector(m_transform, heading), ToLocalVector(m_transform, exit));
+    if (!lane.valid) return {};
+    lane.point = Vector3Add(m_transform.translation, ToWorldVector(m_transform, lane.point));
+    lane.tangent = Vector3Normalize(ToWorldVector(m_transform, lane.tangent));
+    return lane;
+}
+
+Vector3 CityBuilder::GetDirectionAt(Vector3 position, Road::Side side, float offset,
+                                    Vector3 heading, Vector3 exit) const {
+    const auto lane = GetLaneAt(position, side, offset, heading, exit);
+    if (!lane.valid) return {};
+    const auto up = Vector3RotateByQuaternion({0,1,0}, m_transform.rotation);
+    const auto right = Vector3Normalize(Vector3CrossProduct(lane.tangent, up));
+    const float error = Vector3DotProduct(Vector3Subtract(lane.point, position), right);
+    return Vector3Normalize(Vector3Add(lane.tangent, Vector3Scale(right, error / (City::TileSize / 2))));
+}

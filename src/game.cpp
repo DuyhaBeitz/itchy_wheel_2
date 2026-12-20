@@ -5,6 +5,7 @@
 #include "Components/AnimatedModelComponent.hpp"
 #include "Components/InstancedModelComponent.hpp"
 #include "BuildingGeneratorComponent.hpp"
+#include "CityBuilder.hpp"
 #include "utils/FileHelper.hpp"
 
 #include "Assets.hpp"

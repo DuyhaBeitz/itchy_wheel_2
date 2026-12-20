@@ -6,6 +6,7 @@
 #include "Components/InstancedModelComponent.hpp"
 #include "Components/ParticleEmitterComponent.hpp"
 #include "BuildingGeneratorComponent.hpp"
+#include "CityBuilder.hpp"
 
 #include <LilEngine/LilEngine.hpp>
 #include <LilEditor/LilEditor.hpp>

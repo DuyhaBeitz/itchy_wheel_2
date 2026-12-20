@@ -1,11 +1,11 @@
 #include "BuildingGeneratorComponent.hpp"
+#include "ItchyWheelPack.hpp"
 #include "utils/ColliderHelper.hpp"
 #include <LilEngine/LilEngine.hpp>
 
 #include <algorithm>
 #include <map>
 #include <random>
-#include <nlohmann/json.hpp>
 
 namespace {
 using Models = std::vector<Lil::Assets::Model>;
@@ -15,12 +15,12 @@ struct Floors {
     Models middle;
 };
 
-struct BuildingShape {
+struct ShapeModels {
     std::map<int, Floors> colors;
     Models roofs;
 };
 
-using Catalog = std::map<int, BuildingShape>;
+using Catalog = std::map<int, ShapeModels>;
 
 void EnsureBrickWrap(const Lil::Assets::Model& key) {
     const auto* model = Lil::Assets::GetModelSettings(key);
@@ -48,21 +48,10 @@ int OptionValue(const EnumAttribute& options, std::string_view name) {
 }
 
 Catalog LoadCatalog() {
-    const std::string pack = "itchy_wheel/";
+    const std::string& pack = ItchyWheel::Root;
     const std::string prefix = "Environment/Buildings/GenericFlats/";
-    const auto filename = Lil::Assets::AssetPath(pack + "manifest.json");
-    char* text = LoadFileText(filename.c_str());
-    if (!text) return {};
-
-    const auto manifest = nlohmann::json::parse(text, nullptr, false);
-    UnloadFileText(text);
-    if (!manifest.contains("assets") || !manifest["assets"].is_array()) {
-        TraceLog(LOG_WARNING, "Invalid building manifest: %s", filename.c_str());
-        return {};
-    }
-
     Catalog catalog;
-    for (const auto& asset : manifest["assets"]) {
+    for (const auto& asset : ItchyWheel::Assets()) {
         const auto path = asset.value("path", "");
         // The base path identifies the shape and floor type even for renamed variants.
         const auto& source = asset.contains("variant") ? asset["variant"] : asset;
@@ -106,11 +95,13 @@ const Catalog& GetCatalog() {
 } // namespace
 
 BuildingGeneratorComponent::BuildingGeneratorComponent()
-    : m_seed(static_cast<int>(std::random_device{}() % 100000)) {
-    Randomize();
+    : BuildingGeneratorComponent(static_cast<int>(std::random_device{}() % 100000), -1) {}
+
+BuildingGeneratorComponent::BuildingGeneratorComponent(int seed, int shape) : m_seed(seed) {
+    Randomize(shape);
 }
 
-void BuildingGeneratorComponent::Randomize() {
+void BuildingGeneratorComponent::Randomize(int fixedShape) {
     m_preserve = true;
     const auto& catalog = GetCatalog();
     if (catalog.empty()) return;
@@ -119,7 +110,7 @@ void BuildingGeneratorComponent::Randomize() {
     auto pick = [&](const auto& choices) {
         return std::next(choices.begin(), rng() % choices.size())->first;
     };
-    m_shape = pick(catalog);
+    m_shape = catalog.contains(fixedShape) ? fixedShape : pick(catalog);
     const auto& shape = catalog.at(m_shape);
     m_color = pick(shape.colors);
     const auto& floors = shape.colors.at(m_color);

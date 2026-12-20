@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuildingShape.hpp"
 #include "ReflAttributes.hpp"
 #include <vector>
 #include "Component.hpp"
@@ -10,7 +11,8 @@
 
 // Labels match the GenericFlats directory and manifest color keys.
 inline constexpr EnumAttribute BuildingShapes{
-    {"Angle", 0}, {"AngleInvert", 1}, {"Straight", 2}
+    {"Angle", int(BuildingShape::Angle)}, {"AngleInvert", int(BuildingShape::AngleInvert)},
+    {"Straight", int(BuildingShape::Straight)}
 };
 inline constexpr EnumAttribute BuildingColors{
     {"bricks_01", 0}, {"bricks_02", 1}, {"bricks_03", 2},
@@ -37,6 +39,7 @@ public:
     LIL_SERIALIZABLE()
 
     BuildingGeneratorComponent();
+    BuildingGeneratorComponent(int seed, int shape);
     ~BuildingGeneratorComponent() override;
     BuildingGeneratorComponent(const BuildingGeneratorComponent&) = delete;
     BuildingGeneratorComponent& operator=(const BuildingGeneratorComponent&) = delete;
@@ -49,7 +52,8 @@ public:
     void Generate();    // rebuilds the floor stack from the current settings
 
 private:
-    void Randomize();
+    friend class CityBuilder; // Batches floor instances with the other city models.
+    void Randomize(int fixedShape = -1);
     void BuildPieces();
     void SyncCollisions();
     void ClearCollisions();
