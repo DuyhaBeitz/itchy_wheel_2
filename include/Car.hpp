@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Vehicle.hpp"
+#include "Components/TextureParticleEmitterComponent.hpp"
 #include "CityLayout.hpp"
 #include "Render/Light.hpp"
 
@@ -66,6 +67,8 @@ private:
         Quaternion rotation;
         int slot;
         float axleOffset = 0;
+        float skid = 0;
+        float smokeBudget = 0;
     };
 
     int m_loadedModel = -1;
@@ -78,6 +81,8 @@ private:
     float m_offset = 0;
     Lil::Render::Light m_lights[2];
 
+    TextureParticleEmitterComponent m_smoke;
+    void UpdateSmoke(float dt);
     void Configure();
     void AlignChassis();
     Transform WheelTransform(const Wheel& wheel) const;

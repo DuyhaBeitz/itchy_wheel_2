@@ -5,6 +5,7 @@
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <algorithm>
+#include <cmath>
 
 namespace {
 Lil::Assets::Model LoadPart(const std::string& path) {
@@ -16,6 +17,23 @@ Lil::Assets::Model LoadPart(const std::string& path) {
 }
 
 Car::Car() {
+    // One world-space emitter batches all tire contacts for this car.
+    m_smoke.m_active = false;
+    m_smoke.m_max_particles = 96;
+    m_smoke.m_lifetime_min = 0.45f;
+    m_smoke.m_lifetime_max = 0.85f;
+    m_smoke.m_initial_velocity = {0,0.8f,0};
+    m_smoke.m_velocity_random = {0.6f,0.25f,0.6f};
+    m_smoke.m_gravity = {};
+    m_smoke.m_size_start = 0.35f;
+    m_smoke.m_size_end = 1.35f;
+    m_smoke.m_size_random = 0.25f;
+    m_smoke.m_color_start = {255,255,255,255};
+    m_smoke.m_color_end = {255,255,255,100};
+    m_smoke.m_rotation_random = 180;
+    m_smoke.m_spin_min = -55;
+    m_smoke.m_spin_max = 55;
+
     auto& config = m_vehicle_config;
     config.half_vehicle_height = 0.25f;
     config.FrontSuspensionMinLength = config.RearSuspensionMinLength = 0.08f;
@@ -28,6 +46,10 @@ void Car::Configure() {
     m_model = std::clamp(m_model, 0, int(CarModels.count)-1);
     m_loadedModel = m_model;
     const auto& assets = ItchyWheel::Assets();
+    const Lil::Assets::Texture smoke(ItchyWheel::Root + "Particles/CarDriftSmoke/DriftSmoke.png");
+    if (!Lil::Assets::TextureExists(smoke))
+        Lil::Assets::TextureAdd(smoke, Lil::Assets::AssetPath(smoke.Key()));
+    m_smoke.SetTexture(smoke);
     auto entry = std::find_if(assets.begin(), assets.end(), [&](const auto& asset) {
         return asset.contains("vehicle") && asset.value("name", "") == CarModels.labels[m_model];
     });
@@ -131,9 +153,42 @@ Transform Car::WheelTransform(const Wheel& wheel) const {
             QuaternionMultiply(RlQuat(matrix.GetRotation().GetQuaternion()), wheel.rotation), {1,1,1}};
 }
 
+void Car::UpdateSmoke(float dt) {
+    if (!m_smoke.TextureKey().IsSet() || dt <= 0) return;
+    if (m_smoke.ParticleCount()) m_smoke.Tick(dt);
+
+    const auto state = GetVehicleState();
+    for (auto& wheel : m_wheels) {
+        const int i = wheel.slot;
+        if (!state.grounded[i] || state.speed <= 2.f) {
+            wheel.skid = wheel.smokeBudget = 0;
+            continue;
+        }
+        // Match the tire squeal response, keeping each wheel independent.
+        const float slip = std::max(state.lon_slid[i], state.lat_slid[i]);
+        const float target = std::clamp((slip - 0.2f) / 0.7f, 0.f, 1.f);
+        const float rate = target > wheel.skid ? 20.f : 6.f;
+        wheel.skid += (target - wheel.skid) * (1.f - std::exp(-dt * rate));
+        const float intensity = wheel.skid * wheel.skid;
+        if (intensity <= 0.005f) {
+            wheel.smokeBudget = 0;
+            continue;
+        }
+        wheel.smokeBudget += 18.f * intensity * std::min(dt, 0.1f);
+        const int count = int(wheel.smokeBudget);
+        if (!count) continue;
+        wheel.smokeBudget -= count;
+        auto contact = RlVector3(mVehicleConstraint->GetWheels()[i]->GetContactPosition());
+        const auto offset = Vector3RotateByQuaternion({0,0.12f,wheel.axleOffset}, GetRotation());
+        m_smoke.SetPosition(Vector3Add(contact, offset));
+        m_smoke.Burst(count);
+    }
+}
+
 void Car::Draw() {
     if (!IsVisible()) return;
     Vehicle::Draw();
+    if (m_smoke.ParticleCount()) m_smoke.Draw();
     const auto t = ApplyLocalTransform(m_transform, m_mount);
     Lil::Assets::ModelDraw(m_vehicle_config.chassis_model, t.translation, t.rotation, t.scale);
     for (const auto& wheel : m_wheels) {

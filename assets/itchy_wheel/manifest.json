@@ -2,7 +2,7 @@
   "schema": "asset-pack/1",
   "name": "ItchyWheel",
   "version": "1.0.0",
-  "generated_at": "2026-12-20T19:45:24Z",
+  "generated_at": "2026-12-21T13:56:19Z",
   "format": "glb",
   "counts": {
     "models": 126,
@@ -10,7 +10,8 @@
     "folder_covers": 72,
     "overviews": 1,
     "vehicles": 11,
-    "wheels": 1
+    "wheels": 1,
+    "particles": 13
   },
   "assembly": {
     "instructions": "Load vehicle.base and each wheels[].path under one parent. Apply position and rotation (quaternion XYZW) in parent space with unit scale. Spin around parent Z through each hub.",
@@ -3572,10 +3573,181 @@
       "role": "cover"
     },
     {
+      "path": "Particles/CarDriftMark/CarDriftMark.png",
+      "bytes": 114,
+      "sha256": "9c1e38dfec7e7c6cefe034b8a798bceed0bb524e9c7b4f2ceb3c01290e7c74a8",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_0.png",
+      "bytes": 91,
+      "sha256": "a80bfd764429eb3482fe0530cb0793144a9850c5c7db644d7e09a655c0ad3515",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_01.png",
+      "bytes": 87,
+      "sha256": "430b8b25e4caa1fc04d62d1d684614146f5740847078d2c9fd7e4a7ef4315e45",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_02.png",
+      "bytes": 124,
+      "sha256": "3035320ac909a1af72f332a815a06740e687be7fdb4c3cec12461fd26093184c",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_03.png",
+      "bytes": 111,
+      "sha256": "0144f185d71a4f68555857e5668d94f15b94629ce606bd2d942ea8088878ce0c",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_1.png",
+      "bytes": 92,
+      "sha256": "7f675d849b4b04b56ab816a3da7f5a23bf2004d3d316bd7e582eab1f1e1c38dd",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarDriftSmoke/DriftSmoke.png",
+      "bytes": 256,
+      "sha256": "0a2a6d475821c98bc06764ac3d76396868ac3fe6c03d5e0f1b89c86b4f9c1b84",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarHit/CarHit_SHH.png",
+      "bytes": 1223,
+      "sha256": "096033cec9c0ec8985b679ad43928e7f10fd796bd57919d48214b7881070a0df",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarHit/CarHit_bang.png",
+      "bytes": 1334,
+      "sha256": "face51504987c012f5354433715844ed927338c82dd911413cf3491e4cd27e77",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/CarHit/CarHit_boom.png",
+      "bytes": 1153,
+      "sha256": "25593c6ed9a49650725018027c132b1af0087c1c53eaea8fc656f2823158ad87",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/Fire/Fire.png",
+      "bytes": 256,
+      "sha256": "0a2a6d475821c98bc06764ac3d76396868ac3fe6c03d5e0f1b89c86b4f9c1b84",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/Water/Water.png",
+      "bytes": 265,
+      "sha256": "5745e5a4417230e93c4e92b6365f4acafa53cebc8ab2678972d226515971afa0",
+      "role": "particle"
+    },
+    {
+      "path": "Particles/Water/WaterPuddle.png",
+      "bytes": 87,
+      "sha256": "5e7950014305d2837d681c8fa3c5d519a1173b2ce5c03f7c65bcca761ad54952",
+      "role": "particle"
+    },
+    {
       "path": "overview.png",
-      "bytes": 3628849,
-      "sha256": "f2f806ca571c0ac82abb669ac3de56a6a56c7f99c0e45d8f4c18ffafda6aff46",
+      "bytes": 3655677,
+      "sha256": "9da45b564f4e6679cee32e8b65d714b9ea77b04a906f8b2c395b01368f491b68",
       "role": "overview"
+    }
+  ],
+  "particles": [
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark.png",
+      "name": "CarDriftMark",
+      "group": "CarDriftMark",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_0.png",
+      "name": "CarDriftMark_0",
+      "group": "CarDriftMark",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_01.png",
+      "name": "CarDriftMark_01",
+      "group": "CarDriftMark",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_02.png",
+      "name": "CarDriftMark_02",
+      "group": "CarDriftMark",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_03.png",
+      "name": "CarDriftMark_03",
+      "group": "CarDriftMark",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "Particles/CarDriftMark/CarDriftMark_1.png",
+      "name": "CarDriftMark_1",
+      "group": "CarDriftMark",
+      "width": 6,
+      "height": 6
+    },
+    {
+      "path": "Particles/CarDriftSmoke/DriftSmoke.png",
+      "name": "DriftSmoke",
+      "group": "CarDriftSmoke",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "Particles/CarHit/CarHit_SHH.png",
+      "name": "CarHit_SHH",
+      "group": "CarHit",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "Particles/CarHit/CarHit_bang.png",
+      "name": "CarHit_bang",
+      "group": "CarHit",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "Particles/CarHit/CarHit_boom.png",
+      "name": "CarHit_boom",
+      "group": "CarHit",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "Particles/Fire/Fire.png",
+      "name": "Fire",
+      "group": "Fire",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "Particles/Water/Water.png",
+      "name": "Water",
+      "group": "Water",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "path": "Particles/Water/WaterPuddle.png",
+      "name": "WaterPuddle",
+      "group": "Water",
+      "width": 8,
+      "height": 8
     }
   ]
 }

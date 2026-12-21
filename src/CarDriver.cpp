@@ -45,6 +45,7 @@ void Car::SimulationUpdate(float dt) {
         mBrake = 1;
     }
     Vehicle::SimulationUpdate(dt);
+    UpdateSmoke(dt);
 }
 
 void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt) {
