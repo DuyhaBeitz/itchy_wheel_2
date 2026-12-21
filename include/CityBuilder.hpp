@@ -3,6 +3,7 @@
 #include "Actor.hpp"
 #include "Assets.hpp"
 #include "CityLayout.hpp"
+#include "CityTraffic.hpp"
 #include <memory>
 
 class CityBuilder : public Actor {
@@ -17,6 +18,7 @@ public:
     bool m_rebuild = false;
 
     void Generate();
+    void SimulationUpdate(float dt) override;
     void LayoutUpdate() override;
     void Draw() override;
     void DebugDraw() override;
@@ -28,6 +30,18 @@ public:
                          Vector3 heading = {}, Vector3 exit = {}) const;
     Vector3 GetDirectionAt(Vector3 position, Road::Side side, float offset = 0,
                            Vector3 heading = {}, Vector3 exit = {}) const;
+
+    // Report once per simulation frame. Query results last until the layout pass.
+    void RegisterCar(const City::CarState& car) { m_traffic.Report(car); }
+    const City::CarState* GetCarAt(Vector3 position, float radius, const uuids::uuid& ignore = {}) const {
+        return m_traffic.At(position, radius, ignore);
+    }
+    bool IsFree(Vector3 position, float radius = 1, const uuids::uuid& ignore = {}) const {
+        return GetCarAt(position, radius, ignore) == nullptr;
+    }
+    const City::CarState* GetCar(const uuids::uuid& id) const { return m_traffic.Find(id); }
+    size_t CarCount() const { return m_traffic.Count(); }
+    bool IsStraight(Vector3 position) const;
 
     template<class Archive> void save(Archive& ar) const {
         LIL_SAVE_BASE(Actor)
@@ -44,6 +58,8 @@ public:
     }
 
 private:
+    City::Traffic m_traffic;
+    bool m_publishTraffic = false;
     struct Generated;
     std::unique_ptr<Generated> m_city;
     void UpdateInstances(bool mapChanged = false);

@@ -1,6 +1,6 @@
 #include "Character.hpp"
 #include "Heightmap.hpp"
-#include "Vehicle.hpp"
+#include "Car.hpp"
 #include "Components/LightComponent.hpp"
 #include "Components/AnimatedModelComponent.hpp"
 #include "Components/InstancedModelComponent.hpp"
@@ -53,6 +53,45 @@ int main() {
     return 0;
 }
 
+// Populate only the bundled example when the scene has no authored traffic.
+static uuids::uuid followedCar{};
+static void InitTraffic() {
+    auto& world = Lil::World();
+    CityBuilder* city = nullptr;
+    for (auto& [id, actor] : world.Actors()) {
+        if (dynamic_cast<Car*>(actor.get())) {
+            followedCar = id;
+            return;
+        }
+        auto* candidate = dynamic_cast<CityBuilder*>(actor.get());
+        if (candidate && candidate->m_map.Key() == "city_example.png" && candidate->m_collides)
+            city = candidate;
+    }
+    if (!city) return;
+
+    city->LayoutUpdate();
+    auto spawn = [&](City::Cell cell, int direction, int model, float speed, bool overtakes) {
+        const auto rotation = city->GetRotation();
+        const auto p = Vector3Add(city->GetPosition(), Vector3RotateByQuaternion(cell.Center(), rotation));
+        const auto heading = Vector3RotateByQuaternion(City::Steps[direction].Center(), rotation);
+        const auto lane = city->GetLaneAt(p, Road::Right, 0, heading);
+        if (!lane.valid) return;
+        auto* car = world.CreateActor<Car>();
+        car->SetCity(*city);
+        car->m_model = model;
+        car->m_cruise_speed = speed;
+        car->m_overtakes = overtakes;
+        car->SetPosition(Vector3Add(lane.point, {0,0.8f,0}));
+        car->SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(lane.tangent.x, lane.tangent.z)));
+        car->LayoutUpdate();
+        if (followedCar.is_nil()) followedCar = car->GetID();
+    };
+    spawn({5,3}, 0, 2, 5, true);
+    spawn({13,5}, 1, 4, 4, false);
+    spawn({11,13}, 2, 0, 5, true);
+    spawn({3,11}, 3, 1, 4, false);
+}
+
 void InitGame() {
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     Lil::Render::InitWindow(0, 0, "game");
@@ -71,7 +110,7 @@ void InitGame() {
     Game::Init();
     Lil::SceneManager().LoadScene("assets/scenes/scene1.json");
 
-    //Game::SetCamera(GetCamera());
+    InitTraffic();
 
     Lil::World().SetSimulationGoing(true);
 
@@ -106,6 +145,10 @@ void UpdateGame() {
     #endif
 
     Lil::Engine::Get().Update(GetFrameTime(), dt);
+    if (auto* car = Lil::World().GetActor(followedCar)) {
+        const auto p = car->GetPosition();
+        Game::GetCamera() = {Vector3Add(p, {0,42,0}), p, {0,0,-1}, 34, CAMERA_ORTHOGRAPHIC};
+    }
 }
 
 static void DrawTextureProFitted(Texture2D texture, Rectangle target, Color tint) {

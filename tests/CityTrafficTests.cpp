@@ -1,0 +1,147 @@
+#include "Car.hpp"
+#include "CityBuilder.hpp"
+#include "LilEngine.hpp"
+#include <sstream>
+#include <stdexcept>
+
+namespace {
+void Check(bool result, const char* message) {
+    if (!result) throw std::runtime_error(message);
+}
+
+void Snapshot() {
+    City::Traffic traffic;
+    const auto a = uuids::uuid::from_string("11111111-1111-1111-1111-111111111111").value();
+    const auto b = uuids::uuid::from_string("22222222-2222-2222-2222-222222222222").value();
+    City::CarState car{a, {-8,0,0}, {2,0,0}, 3, 1, 5};
+    traffic.Report(car);
+    Check(!traffic.At(car.position, 0), "early publication");
+    traffic.Publish();
+    Check(traffic.At({-11,0,1},0), "footprint across grid boundary");
+    Check(!traffic.At({-8,0,2},0.9f), "outside footprint");
+    Check(traffic.At({-8,0,2},1), "radius touches side");
+    Check(!traffic.At(car.position,1,a), "self exclusion");
+    car.position = {16,0,16};
+    traffic.Report(car);
+    car.id = b;
+    traffic.Report(car);
+    Check(!traffic.At(car.position,0) && traffic.Find(a)->position.x == -8, "snapshot changed mid-frame");
+    traffic.Publish();
+    Check(traffic.Count() == 2 && traffic.At(car.position,0)->id == a, "deterministic tie");
+    traffic.Report(car);
+    car.id = a;
+    traffic.Report(car);
+    traffic.Report(car);
+    traffic.Publish();
+    Check(traffic.Count() == 2 && traffic.At(car.position,0)->id == a, "report order or duplicates");
+    traffic.Publish();
+    Check(!traffic.Count() && !traffic.At(car.position,0), "stale traffic");
+}
+
+Car* Spawn(float x, float z, int model, float speed) {
+    auto* car = Lil::World().CreateActor<Car>();
+    car->m_model = model;
+    car->m_cruise_speed = speed;
+    car->SetPosition({x,1.3f,z});
+    car->SetRotation(QuaternionFromAxisAngle({0,1,0}, PI/2));
+    return car;
+}
+
+void Step(int frames) {
+    for (int i = 0; i < frames; ++i) Lil::World().Update(1.f/60,1.f/120);
+}
+
+CityBuilder* Start(Lil::Assets::Texture map) {
+    auto& world = Lil::World();
+    world.Clear();
+    world.SetSimulationGoing(true);
+    auto* city = world.CreateActor<CityBuilder>();
+    city->m_map = map;
+    return city;
+}
+
+void Passing(Lil::Assets::Texture map, bool overtakes, bool blocked) {
+    auto* city = Start(map);
+    auto* car = Spawn(12,18,0,5);
+    car->m_overtakes = overtakes;
+    auto* lead = Spawn(34,18,1,0);
+    if (blocked) Spawn(43,14,1,0)->SetRotation(QuaternionFromAxisAngle({0,1,0},-PI/2));
+    Step(900);
+    Check(city->CarCount() == (blocked ? 3 : 2), "car registration");
+    Check(std::abs(lead->GetPosition().x - 34) < 0.2f, "lead car pushed");
+    const auto p = car->GetPosition();
+    if (overtakes && !blocked)
+        Check(p.x > 55 && std::abs(p.z - 18) < 0.3f && !car->IsPassing(), "pass and merge");
+    else
+        Check(p.x > 22 && p.x < 30 && car->GetVehicleState().speed < 0.2f, "stop behind car");
+    Lil::World().DestroyActor(lead);
+    Step(1);
+    Check(city->IsFree({34,0,18}), "removed car");
+}
+
+void Oncoming(Lil::Assets::Texture map) {
+    Start(map);
+    auto* car = Spawn(12,18,0,5);
+    car->m_overtakes = true;
+    Spawn(34,18,1,0);
+    Spawn(77,14,1,5)->SetRotation(QuaternionFromAxisAngle({0,1,0},-PI/2));
+    Step(360);
+    Check(!car->IsPassing() && car->GetPosition().x < 30, "wait for approaching vehicle");
+    Step(900);
+    Check(car->GetPosition().x > 45 && !car->IsPassing(), "resume after oncoming car");
+}
+
+void Models(Lil::Assets::Texture map) {
+    auto& world = Lil::World();
+    Start(map);
+    for (int model = 0; model < int(CarModels.count); ++model)
+        Spawn(12 + 18*model,18,model,3);
+    world.UpdateActorLayout();
+    std::stringstream scene;
+    { ArchiveOut out(scene); out(world); }
+    { ArchiveIn in(scene); in(world); }
+    Step(180);
+    int count = 0;
+    for (auto& [id, actor] : world.Actors()) {
+        auto* car = dynamic_cast<Car*>(actor.get());
+        if (!car) continue;
+        ++count;
+        Check(Lil::Assets::ModelExists(car->m_vehicle_config.chassis_model), "missing model");
+        Check(car->GetPosition().x > 15 + 18*car->m_model && car->GetVehicleState().grounded[0],
+              CarModels.labels[car->m_model].data());
+    }
+    Check(count == int(CarModels.count), "restore cars");
+}
+}
+
+int main(int argc, char**) {
+    Snapshot();
+    if (argc == 1) return 0;
+    SetConfigFlags(FLAG_WINDOW_HIDDEN);
+    Lil::Render::InitWindow(800,600,"traffic tests");
+    SetTraceLogLevel(LOG_WARNING);
+    Lil::Engine::Get().Init();
+    Lil::Assets::Texture straight("test-straight.png"), loop("test-loop.png");
+    auto image = GenImageColor(28,5,WHITE);
+    for (int x = 0; x < 28; ++x) ImageDrawPixel(&image,x,2,BLACK);
+    auto roadTexture = LoadTextureFromImage(image);
+    Lil::Assets::TextureAdd(straight,roadTexture);
+    UnloadImage(image);
+    auto loopTexture = LoadTexture("assets/city_example.png");
+    Lil::Assets::TextureAdd(loop,loopTexture);
+    Models(straight);
+    Passing(straight,false,false);
+    Passing(straight,true,false);
+    Passing(straight,true,true);
+    Oncoming(straight);
+    Start(loop);
+    auto* car = Spawn(40,26,0,5);
+    Step(2400);
+    Check(car->GetPosition().z > 99, "south side of loop");
+    Step(1800);
+    Check(car->GetPosition().x > 40 && std::abs(car->GetPosition().z - 26) < 1, "completed loop");
+    Lil::World().Clear();
+    Lil::Assets::Unload();
+    CloseAudioDevice();
+    CloseWindow();
+}

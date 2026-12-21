@@ -297,7 +297,17 @@ void CityBuilder::UpdateInstances(bool mapChanged) {
     city.ground = Lil::Physics().GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::DontActivate);
 }
 
+void CityBuilder::SimulationUpdate(float dt) {
+    Actor::SimulationUpdate(dt);
+    m_publishTraffic = true;
+}
+
 void CityBuilder::LayoutUpdate() {
+    // World runs all actor simulations before any layouts, in both game and editor.
+    if (m_publishTraffic) {
+        m_traffic.Publish();
+        m_publishTraffic = false;
+    }
     Actor::LayoutUpdate();
     const auto* texture = m_map.IsSet() && Lil::Assets::TextureExists(m_map)
         ? Lil::Assets::GetTextureData(m_map) : nullptr;
@@ -381,4 +391,11 @@ Vector3 CityBuilder::GetDirectionAt(Vector3 position, Road::Side side, float off
     const auto right = Vector3Normalize(Vector3CrossProduct(lane.tangent, up));
     const float error = Vector3DotProduct(Vector3Subtract(lane.point, position), right);
     return Vector3Normalize(Vector3Add(lane.tangent, Vector3Scale(right, error / (City::TileSize / 2))));
+}
+
+bool CityBuilder::IsStraight(Vector3 position) const {
+    if (!m_city || !HasScale(m_transform)) return false;
+    const auto p = ToLocalVector(m_transform, Vector3Subtract(position, m_transform.translation));
+    const City::Cell cell{int(std::floor(p.x / City::TileSize + 0.5f)), int(std::floor(p.z / City::TileSize + 0.5f))};
+    return m_city->layout.IsRoad(cell) && m_city->layout.RoadTile(cell).junction == City::Junction::Straight;
 }

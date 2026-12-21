@@ -14,11 +14,13 @@ endif()
 add_library(shared STATIC
     src/Game.cpp
     src/Car.cpp
+    src/CarDriver.cpp
     src/HUD.cpp
     src/AdvancedText.cpp
     src/BuildingGeneratorComponent.cpp
     src/CityBuilder.cpp
     src/CityLayout.cpp
+    src/CityTraffic.cpp
 )
 target_include_directories(shared PUBLIC ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(shared PUBLIC lil_engine::lil_engine)
@@ -65,4 +67,6 @@ endif()
 if (NOT ANDROID AND NOT PLATFORM STREQUAL "Web")
     add_executable(city_layout_tests EXCLUDE_FROM_ALL tests/CityLayoutTests.cpp)
     target_link_libraries(city_layout_tests PRIVATE shared)
+    add_executable(city_traffic_tests EXCLUDE_FROM_ALL tests/CityTrafficTests.cpp)
+    target_link_libraries(city_traffic_tests PRIVATE shared)
 endif()
