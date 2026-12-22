@@ -153,14 +153,15 @@ Transform Car::WheelTransform(const Wheel& wheel) const {
             QuaternionMultiply(RlQuat(matrix.GetRotation().GetQuaternion()), wheel.rotation), {1,1,1}};
 }
 
-void Car::UpdateSmoke(float dt) {
-    if (!m_smoke.TextureKey().IsSet() || dt <= 0) return;
+void Car::UpdateTireEffects(float dt, CityBuilder* city) {
+    if (dt <= 0) return;
     if (m_smoke.ParticleCount()) m_smoke.Tick(dt);
 
     const auto state = GetVehicleState();
     for (auto& wheel : m_wheels) {
         const int i = wheel.slot;
         if (!state.grounded[i] || state.speed <= 2.f) {
+            wheel.marking = false;
             wheel.skid = wheel.smokeBudget = 0;
             continue;
         }
@@ -171,16 +172,38 @@ void Car::UpdateSmoke(float dt) {
         wheel.skid += (target - wheel.skid) * (1.f - std::exp(-dt * rate));
         const float intensity = wheel.skid * wheel.skid;
         if (intensity <= 0.005f) {
+            wheel.marking = false;
             wheel.smokeBudget = 0;
             continue;
         }
+        const auto* tire = mVehicleConstraint->GetWheels()[i];
+        // Cylinder casts can alternate between tread edges. Project the hub
+        // onto the contact plane to track the center of the tire instead.
+        const auto hub = WheelTransform(wheel).translation;
+        const auto normal = RlVector3(tire->GetContactNormal());
+        const auto delta = Vector3Subtract(hub, RlVector3(tire->GetContactPosition()));
+        const auto contact = Vector3Subtract(hub, Vector3Scale(normal, Vector3DotProduct(delta, normal)));
+        // Smoke can start on mild slip. Rubber needs sustained slip at speed.
+        // Ramp both ends of a skid instead of stamping a solid stripe.
+        const float skidFactor = std::clamp((wheel.skid - 0.30f) / 0.5f, 0.f, 1.f);
+        const float speedFactor = std::clamp((state.speed - 2.5f) / 3.5f, 0.f, 1.f);
+        const float strength = 0.8f * skidFactor * speedFactor;
+        if (strength > 0.04f && city && city->IsRoadContact(tire->GetContactBodyID(), contact)) {
+            const float length = Vector3Distance(contact, wheel.lastMark);
+            // Accumulate short steps, but never connect a teleport.
+            if (wheel.marking && length >= 0.3f && length < City::TileSize / 2)
+                city->AddSkidMark(wheel.lastMark, contact, m_vehicle_config.wheel_width, strength);
+            if (!wheel.marking || length >= 0.3f) wheel.lastMark = contact;
+            wheel.marking = true;
+        } else {
+            wheel.marking = false;
+        }
+
         wheel.smokeBudget += 18.f * intensity * std::min(dt, 0.1f);
         const int count = int(wheel.smokeBudget);
         if (!count) continue;
         wheel.smokeBudget -= count;
-        auto contact = RlVector3(mVehicleConstraint->GetWheels()[i]->GetContactPosition());
-        const auto offset = Vector3RotateByQuaternion({0,0.12f,wheel.axleOffset}, GetRotation());
-        m_smoke.SetPosition(Vector3Add(contact, offset));
+        m_smoke.SetPosition(Vector3Add(contact, {0,0.12f,0}));
         m_smoke.Burst(count);
     }
 }

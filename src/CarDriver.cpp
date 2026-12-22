@@ -35,7 +35,8 @@ void Car::SimulationUpdate(float dt) {
     auto forward = Vector3RotateByQuaternion({0,0,1}, rotation);
     forward.y = 0;
     forward = Vector3Normalize(forward);
-    if (auto* city = FindCity()) {
+    auto* city = FindCity();
+    if (city) {
         const auto center = Vector3Add(position, Vector3Scale(forward, m_center));
         const float speed = bodies.GetLinearVelocity(m_body_id).Length();
         city->RegisterCar({GetID(), center, forward, m_halfLength, m_halfWidth, speed});
@@ -45,7 +46,7 @@ void Car::SimulationUpdate(float dt) {
         mBrake = 1;
     }
     Vehicle::SimulationUpdate(dt);
-    UpdateSmoke(dt);
+    UpdateTireEffects(dt, city);
 }
 
 void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt) {

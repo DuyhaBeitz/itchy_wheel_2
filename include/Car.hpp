@@ -69,6 +69,8 @@ private:
         float axleOffset = 0;
         float skid = 0;
         float smokeBudget = 0;
+        Vector3 lastMark{};
+        bool marking = false;
     };
 
     int m_loadedModel = -1;
@@ -82,7 +84,7 @@ private:
     Lil::Render::Light m_lights[2];
 
     TextureParticleEmitterComponent m_smoke;
-    void UpdateSmoke(float dt);
+    void UpdateTireEffects(float dt, CityBuilder* city);
     void Configure();
     void AlignChassis();
     Transform WheelTransform(const Wheel& wheel) const;

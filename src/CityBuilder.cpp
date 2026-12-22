@@ -1,4 +1,6 @@
 #include "CityBuilder.hpp"
+#include "Render/Texture3D.hpp"
+#include <array>
 #include "BuildingGeneratorComponent.hpp"
 #include "ItchyWheelPack.hpp"
 #include "LilEngine.hpp"
@@ -175,6 +177,15 @@ struct CityBuilder::Generated {
     View view;
     bool streetsChanged = true, floorsChanged = true;
     JPH::BodyID ground;
+    static constexpr double markLifetime = 12;
+    struct SkidMark { InstanceInfo instance; double expires; float strength; };
+    std::deque<SkidMark> marks;
+    struct MarkBatch {
+        Lil::Assets::Texture texture;
+        std::vector<InstanceInfo> visible;
+    };
+    std::array<MarkBatch, 8> tread;
+    double simulationTime = 0;
 
     Generated(const CityBuilder& owner, unsigned id, const Image& image)
         : map(owner.m_map), textureId(id), seed(owner.m_seed), layout(image) {}
@@ -248,6 +259,7 @@ void CityBuilder::UpdateInstances(bool mapChanged) {
     city.seed = m_seed;
 
     if (moved) {
+        city.marks.clear();
         for (auto& [key, batch] : city.streets) batch.Reset();
         for (const auto& [key, placements] : city.tiles) {
             auto& batch = city.streets.try_emplace(key, key).first->second;
@@ -300,6 +312,11 @@ void CityBuilder::UpdateInstances(bool mapChanged) {
 void CityBuilder::SimulationUpdate(float dt) {
     Actor::SimulationUpdate(dt);
     m_publishTraffic = true;
+    if (!m_city) return;
+    m_city->simulationTime += dt;
+    auto& marks = m_city->marks;
+    while (!marks.empty() && marks.front().expires <= m_city->simulationTime)
+        marks.pop_front();
 }
 
 void CityBuilder::LayoutUpdate() {
@@ -331,6 +348,22 @@ void CityBuilder::Draw() {
     for (auto& [key, batch] : city.streets) batch.Draw(city.view, viewChanged || city.streetsChanged);
     for (auto& [key, batch] : city.floors) batch.Draw(city.view, viewChanged || city.floorsChanged);
     city.streetsChanged = city.floorsChanged = false;
+    if (city.marks.empty()) return;
+    for (auto& batch : city.tread) batch.visible.clear();
+    for (const auto& mark : city.marks) {
+        const auto& instance = mark.instance;
+        if (!city.view.Visible(instance.position, instance.scale.x)) continue;
+        // Density selects a binary texture only. Surviving texels stay opaque.
+        const float remaining = float((mark.expires - city.simulationTime) / Generated::markLifetime);
+        const float density = mark.strength * remaining;
+        constexpr float thresholds[] = {0.04f, 0.09f, 0.15f, 0.2f, 0.3f, 0.5f, 0.7f};
+        const size_t stage = std::lower_bound(std::begin(thresholds), std::end(thresholds), density)
+                           - std::begin(thresholds);
+        city.tread[stage].visible.push_back(instance);
+    }
+    for (const auto& batch : city.tread)
+        if (!batch.visible.empty())
+            Lil::Render::DrawTexture3DInstanced(batch.texture, batch.visible);
 }
 
 void CityBuilder::DebugDraw() {
@@ -398,4 +431,65 @@ bool CityBuilder::IsStraight(Vector3 position) const {
     const auto p = ToLocalVector(m_transform, Vector3Subtract(position, m_transform.translation));
     const City::Cell cell{int(std::floor(p.x / City::TileSize + 0.5f)), int(std::floor(p.z / City::TileSize + 0.5f))};
     return m_city->layout.IsRoad(cell) && m_city->layout.RoadTile(cell).junction == City::Junction::Straight;
+}
+
+bool CityBuilder::IsRoadContact(JPH::BodyID body, Vector3 position) const {
+    if (!m_city || body.IsInvalid() || body != m_city->ground || !HasScale(m_transform)) return false;
+    const auto p = ToLocalVector(m_transform, Vector3Subtract(position, m_transform.translation));
+    return m_city->layout.IsRoad({int(std::floor(p.x / City::TileSize + 0.5f)),
+                                 int(std::floor(p.z / City::TileSize + 0.5f))});
+}
+
+size_t CityBuilder::SkidMarkCount() const {
+    return m_city ? m_city->marks.size() : 0;
+}
+
+void CityBuilder::AddSkidMark(Vector3 from, Vector3 to, float width, float strength) {
+    if (!m_city) return;
+    auto& city = *m_city;
+    if (!city.tread.front().texture.IsSet()) {
+        constexpr const char* stages[] = {"0", "01", "02", "03", "1"};
+        for (size_t i = 0; i < std::size(stages); ++i) {
+            const auto path = ItchyWheel::Root + "Particles/CarDriftMark/CarDriftMark_" + stages[i] + ".png";
+            auto& key = city.tread[i + 3].texture;
+            key = Lil::Assets::Texture(path);
+            if (!Lil::Assets::TextureExists(key))
+                Lil::Assets::TextureAdd(key, Lil::Assets::AssetPath(path));
+        }
+        // The pack ends at 13 opaque pixels out of 36. Thin that last
+        // pattern to 7, 3, then 1 pixel, keeping the masks nested.
+        const auto& sparse = city.tread[3].texture;
+        for (int i = 0; i < 3; ++i) {
+            auto& key = city.tread[i].texture;
+            key = Lil::Assets::Texture(sparse.Key() + "_dither_" + std::to_string(i));
+            if (Lil::Assets::TextureExists(key)) continue;
+            Image mask = LoadImage(Lil::Assets::AssetPath(sparse.Key()).c_str());
+            if (!mask.data) {
+                key = sparse;
+                continue;
+            }
+            ImageFormat(&mask, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            auto* pixels = static_cast<Color*>(mask.data);
+            int index = 0;
+            for (int p = 0; p < mask.width * mask.height; ++p) {
+                if (!pixels[p].a) continue;
+                // Permute the 13 tread pixels so gaps open across the whole tile.
+                if ((index++ * 5 + 2) % 13 >= (2 << i) - 1) pixels[p] = BLANK;
+            }
+            auto texture = LoadTextureFromImage(mask);
+            UnloadImage(mask);
+            Lil::Assets::TextureAdd(key, texture);
+        }
+    }
+    // Lay the XY quad flat on the road, slightly above the surface for depth testing.
+    const auto rotation = GetRotation();
+    const auto delta = Vector3RotateByQuaternion(Vector3Subtract(to, from), QuaternionInvert(rotation));
+    const auto yaw = QuaternionFromAxisAngle({0,1,0}, std::atan2(-delta.z, delta.x));
+    const auto flat = QuaternionFromAxisAngle({1,0,0}, -PI/2);
+    const auto lift = Vector3RotateByQuaternion({0,0.015f,0}, rotation);
+    const InstanceInfo mark(Vector3Add(Vector3Lerp(from, to, 0.5f), lift),
+                            QuaternionMultiply(rotation, QuaternionMultiply(yaw, flat)),
+                            {Vector3Length(delta) + 0.04f, width, 1}, WHITE);
+    if (city.marks.size() >= 1024) city.marks.pop_front();
+    city.marks.push_back({mark, city.simulationTime + Generated::markLifetime, strength});
 }

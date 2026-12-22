@@ -5,6 +5,8 @@
 #include "CityLayout.hpp"
 #include "CityTraffic.hpp"
 #include <memory>
+#include <Jolt/Jolt.h>
+#include <Jolt/Physics/Body/BodyID.h>
 
 class CityBuilder : public Actor {
 public:
@@ -42,6 +44,9 @@ public:
     const City::CarState* GetCar(const uuids::uuid& id) const { return m_traffic.Find(id); }
     size_t CarCount() const { return m_traffic.Count(); }
     bool IsStraight(Vector3 position) const;
+    bool IsRoadContact(JPH::BodyID body, Vector3 position) const;
+    void AddSkidMark(Vector3 from, Vector3 to, float width, float strength = 1.f);
+    size_t SkidMarkCount() const;
 
     template<class Archive> void save(Archive& ar) const {
         LIL_SAVE_BASE(Actor)

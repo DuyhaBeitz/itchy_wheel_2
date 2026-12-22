@@ -60,6 +60,47 @@ CityBuilder* Start(Lil::Assets::Texture map) {
     return city;
 }
 
+void SkidSpeeds(Lil::Assets::Texture map) {
+    for (float speed : {3.f, 5.f, 6.f, 8.f, 10.f, 15.f, 20.f}) {
+        auto* city = Start(map);
+        auto* car = Spawn(12,18,0,speed);
+        Step(420);
+        Check(!city->SkidMarkCount(), "straight driving left tire marks");
+        car->m_autopilot = false;
+        Step(1);
+        car->mHandBrake = 1;
+        car->mRight = 0.7f;
+        Step(119);
+        if (speed <= 3)
+            Check(!city->SkidMarkCount(), "low speed stop left tire marks");
+        else
+            Check(city->SkidMarkCount() > 0, "skid left no marks");
+    }
+}
+
+void SkidMarks(Lil::Assets::Texture map) {
+    auto* city = Start(map);
+    auto* car = Spawn(12,18,0,0);
+    auto* sidewalk = Spawn(12,10,0,0);
+    car->m_autopilot = sidewalk->m_autopilot = false;
+    Step(30);
+    Check(!city->SkidMarkCount(), "stationary tires");
+    sidewalk->mForward = 1;
+    Step(90);
+    Check(!city->SkidMarkCount(), "sidewalk should stay clean");
+    car->mForward = 1;
+    Step(120);
+    car->mHandBrake = car->mRight = 1;
+    Step(30);
+    Check(city->SkidMarkCount() > 0, "skidding tires");
+    Lil::World().DestroyActor(car);
+    Lil::World().DestroyActor(sidewalk);
+    Step(60);
+    Check(city->SkidMarkCount() > 0, "marks outlive the vehicle");
+    Step(720);
+    Check(!city->SkidMarkCount(), "expired skid marks");
+}
+
 void Passing(Lil::Assets::Texture map, bool overtakes, bool blocked) {
     auto* city = Start(map);
     auto* car = Spawn(12,18,0,5);
@@ -130,6 +171,8 @@ int main(int argc, char**) {
     auto loopTexture = LoadTexture("assets/city_example.png");
     Lil::Assets::TextureAdd(loop,loopTexture);
     Models(straight);
+    SkidMarks(straight);
+    SkidSpeeds(straight);
     Passing(straight,false,false);
     Passing(straight,true,false);
     Passing(straight,true,true);
