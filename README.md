@@ -90,3 +90,42 @@ cmake --build build --target city_traffic_tests
 ./build/city_traffic_tests
 ./build/city_traffic_tests --physics
 ```
+
+### Game rendering
+
+The game starts with a perspective follow camera. Press **C** for the
+overhead view and **N** to switch between day and night.
+Both outline modes start enabled. **1** toggles normal creases, **2** toggles
+depth silhouettes, and **O** cycles black, plum, navy and white. Set any
+raylib RGBA color in `CityLook::outline.color` for custom ink. Normals are
+reconstructed from scene depth, so texture details and HUD text stay clean.
+Outlines narrow with camera depth from 4 to 22 city units. Distant outlines
+use a single screen pixel even when the color grid uses larger blocks.
+
+Edit `include/CityLook.hpp` for the two palettes. Sun and shade multiply
+linear RGB, and sky sets the background color. The Sunny preset uses
+the ratio of lit to base luminance, a threshold of 0.9, a transition
+width of 0.2 and 0.01 added scene color. Lighting levels of zero preserve
+the smooth transition. Set two or more for discrete bands. Channel levels
+control final RGB posterization.
+
+The grid targets 270 to 540 vertical pixel rows, adjustable with
+`minPixelRows` and `maxPixelRows`. Distant pixels stay at least two screen
+pixels wide. Each doubling of depth starting at `nearDistance` halves
+the block width until the cap is reached. At 1080p this gives 4 and 2
+pixel blocks. At 720p the two limits give a fixed 2 pixel grid.
+The closest of five depth samples protects foreground edges.
+HUD elements bypass this pass.
+
+The game target builds the SDK's single-header Lil3D implementation with
+the lighting calculation from `assets/shaders/toon.glsl`. CMake checks
+the replacement points when the SDK changes. Both regular meshes and
+instanced meshes use the same light bands and hard shadow maps. The editor
+keeps its standard lighting. `assets/shaders/city.frag` samples the scene
+color and depth using desktop GL 3.3 or WebGL 2.
+
+The web archive must match the SDK headers, including texture particles,
+font unloading, and touch input. To use a separately built Basic backend
+archive, pass `-DLIL_WEB_ENGINE_ARCHIVE=/path/to/liblil_engine.a` to
+`emcmake cmake -S . -B web-build -DPLATFORM=Web`, then run
+`cmake --build web-build --target game`. Serve the output via HTTP.

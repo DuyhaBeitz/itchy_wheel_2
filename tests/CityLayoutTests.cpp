@@ -1,4 +1,5 @@
 #include "CityLayout.hpp"
+#include "CityShadow.hpp"
 #include <raymath.h>
 #include <cstdlib>
 #include <cstdio>
@@ -19,6 +20,21 @@ Layout Map(std::initializer_list<Cell> pixels) {
     Layout layout(image);
     UnloadImage(image);
     return layout;
+}
+
+void CheckShadowCasters() {
+    const Vector3 roof{0, 21, -13};
+    const Vector3 sun{0, -1, 1};
+    // This roof casts onto z=8 while the camera drives toward that point.
+    for (int i = 0; i <= 60; ++i) {
+        const Vector3 eye{0, 3, i * 0.1f};
+        const auto box = ShadowBox::Directional(eye, {0,0,1}, sun, 40);
+        Check(box.Intersects(roof, 1), "Offscreen caster dropped during camera motion");
+        Check(!box.Intersects({100,22,-14}, 1), "Distant caster retained");
+    }
+    const auto vertical = ShadowBox::Directional({0,0,0}, {0,0,1}, {0,-1,0}, 40);
+    Check(vertical.Intersects({42,0,20}, 3), "Caster radius at shadow boundary");
+    Check(!vertical.Intersects({50,0,20}, 3), "Vertical sun bounds");
 }
 
 void CheckCorners() {
@@ -84,6 +100,7 @@ void CheckLanes() {
 }
 
 int main() {
+    CheckShadowCasters();
     CheckCorners();
     CheckLanes();
 }

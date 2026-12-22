@@ -6,6 +6,7 @@ target_link_options(game PUBLIC
     "-sUSE_GLFW=3"
     "-sASSERTIONS=1"
     "-sASYNCIFY"
+    "-sMIN_WEBGL_VERSION=2"
     "-sMAX_WEBGL_VERSION=2"
     "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/assets@/assets"
     
@@ -53,3 +54,12 @@ set_target_properties(editor PROPERTIES
     OUTPUT_NAME "editor_index"
     SUFFIX ".html"
 )
+
+# Allow testing against a freshly built archive without replacing the installed SDK.
+set(LIL_WEB_ENGINE_ARCHIVE "" CACHE FILEPATH "Matching WebAssembly liblil_engine.a")
+if(LIL_WEB_ENGINE_ARCHIVE)
+    set_property(TARGET lil_engine::lil_engine PROPERTY IMPORTED_LOCATION "${LIL_WEB_ENGINE_ARCHIVE}")
+endif()
+
+# Emscripten embeds the post-process shader in the preloaded asset package.
+set_property(TARGET game APPEND PROPERTY LINK_DEPENDS "${CMAKE_SOURCE_DIR}/assets/shaders/city.frag")

@@ -1,4 +1,6 @@
 #include "CityBuilder.hpp"
+#include "CityShadow.hpp"
+#include "Components/LightComponent.hpp"
 #include "Render/Texture3D.hpp"
 #include <array>
 #include "BuildingGeneratorComponent.hpp"
@@ -66,7 +68,7 @@ bool HasScale(const Transform& t) {
 }
 
 // The renderer skips per-instance frustum tests. Test the model bounds here
-// and leave a small margin for shadow casters just outside the viewport.
+// and keep the camera and light visibility tests separate.
 struct View {
     Camera3D camera{};
     float aspect = 0;
@@ -94,6 +96,43 @@ struct View {
         marginX = perspective ? std::sqrt(1 + halfX * halfX) : 1;
         marginY = perspective ? std::sqrt(1 + halfY * halfY) : 1;
         return true;
+    }
+
+    std::vector<City::ShadowBox> shadows;
+
+    bool UpdateShadows() {
+        bool changed = false;
+        size_t count = 0;
+        for (const auto& [id, component] : Lil::World().Components()) {
+            const auto* light = dynamic_cast<const LightComponent*>(component.get());
+            if (!light || !light->m_enabled || !light->m_cast_shadows ||
+                light->m_type != int(Lil::Render::LightType::Directional)) continue;
+            const auto direction = Vector3RotateByQuaternion({0,-1,0}, light->GetRotation());
+            const auto box = City::ShadowBox::Directional(camera.position, forward, direction, light->m_range);
+            if (count == shadows.size()) {
+                shadows.push_back(box);
+                changed = true;
+            } else {
+                auto& previous = shadows[count];
+                if (previous.range != box.range || !Vector3Equals(previous.center, box.center) ||
+                    !Vector3Equals(previous.direction, box.direction)) {
+                    previous = box;
+                    changed = true;
+                }
+            }
+            ++count;
+        }
+        if (count < shadows.size()) {
+            shadows.resize(count);
+            changed = true;
+        }
+        return changed;
+    }
+
+    bool CastsShadow(Vector3 center, float radius) const {
+        for (const auto& box : shadows)
+            if (box.Intersects(center, radius)) return true;
+        return false;
     }
 
     bool Visible(Vector3 center, float radius) const {
@@ -133,12 +172,13 @@ struct Batch {
         return items.back();
     }
 
-    void Draw(const View& view, bool changed) {
+    void Draw(const View& view, bool changed, bool keepCasters = false) {
         if (items.empty()) return;
         bool dirty = false;
         if (changed) {
             for (auto& item : items) {
-                const bool visible = view.Visible(item.center, item.radius);
+                const bool visible = view.Visible(item.center, item.radius) ||
+                    (keepCasters && view.CastsShadow(item.center, item.radius));
                 dirty |= visible != item.visible;
                 item.visible = visible;
             }
@@ -345,8 +385,9 @@ void CityBuilder::Draw() {
     if (!m_city) return;
     auto& city = *m_city;
     const bool viewChanged = city.view.Update();
+    const bool shadowsChanged = city.view.UpdateShadows();
     for (auto& [key, batch] : city.streets) batch.Draw(city.view, viewChanged || city.streetsChanged);
-    for (auto& [key, batch] : city.floors) batch.Draw(city.view, viewChanged || city.floorsChanged);
+    for (auto& [key, batch] : city.floors) batch.Draw(city.view, viewChanged || shadowsChanged || city.floorsChanged, true);
     city.streetsChanged = city.floorsChanged = false;
     if (city.marks.empty()) return;
     for (auto& batch : city.tread) batch.visible.clear();

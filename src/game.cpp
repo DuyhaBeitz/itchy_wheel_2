@@ -1,6 +1,7 @@
 #include "Character.hpp"
 #include "Heightmap.hpp"
 #include "Car.hpp"
+#include "CityLook.hpp"
 #include "Components/LightComponent.hpp"
 #include "Components/AnimatedModelComponent.hpp"
 #include "Components/InstancedModelComponent.hpp"
@@ -47,8 +48,8 @@ int main() {
     UnloadMusicStream(ambient);
     Lil::World().Clear();
     Lil::Assets::Unload();
-    CloseAudioDevice();
-    CloseWindow();
+    CityLook::Close(render_texture);
+    Lil::Render::CloseWindow();
 
     return 0;
 }
@@ -94,13 +95,19 @@ static void InitTraffic() {
 
 void InitGame() {
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
+    CityLook::Configure();
+#ifdef __EMSCRIPTEN__
+    Lil::Render::InitWindow(EM_ASM_INT({ return window.innerWidth; }),
+                            EM_ASM_INT({ return window.innerHeight; }), "game");
+#else
     Lil::Render::InitWindow(0, 0, "game");
+#endif
     
     float render_scale = 1.0f;
     int RENDER_W = GetScreenWidth() * render_scale;
     int RENDER_H = GetScreenHeight() * render_scale;
     Lil::Render::SetResolution(RENDER_W, RENDER_H);
-    render_texture = LoadRenderTexture(RENDER_W, RENDER_H);
+    render_texture = CityLook::Init(RENDER_W, RENDER_H);
     SetTraceLogLevel(LOG_ALL);
     DisableCursor();
     SetWindowState(FLAG_WINDOW_RESIZABLE);
@@ -138,6 +145,21 @@ void UpdateGame() {
         }
     }
 
+    static bool night = false;
+    if (IsKeyPressed(KEY_N)) {
+        night = !night;
+        CityLook::SetPalette(night ? CityLook::night : CityLook::day);
+    }
+    static bool overhead = false;
+    if (IsKeyPressed(KEY_C)) overhead = !overhead;
+    if (IsKeyPressed(KEY_ONE)) CityLook::outline.normals = !CityLook::outline.normals;
+    if (IsKeyPressed(KEY_TWO)) CityLook::outline.depth = !CityLook::outline.depth;
+    if (IsKeyPressed(KEY_O)) {
+        static constexpr Color colors[] = {BLACK, {39,19,47,255}, {9,24,56,255}, WHITE};
+        static int index = 0;
+        index = (index + 1) % 4;
+        CityLook::outline.color = colors[index];
+    }
     if (IsKeyPressed(KEY_V)) debug = !debug;
 
     #ifndef __EMSCRIPTEN__
@@ -147,7 +169,14 @@ void UpdateGame() {
     Lil::Engine::Get().Update(GetFrameTime(), dt);
     if (auto* car = Lil::World().GetActor(followedCar)) {
         const auto p = car->GetPosition();
-        Game::GetCamera() = {Vector3Add(p, {0,42,0}), p, {0,0,-1}, 34, CAMERA_ORTHOGRAPHIC};
+        auto forward = Vector3RotateByQuaternion({0,0,1}, car->GetRotation());
+        forward.y = 0;
+        forward = Vector3Normalize(forward);
+        const auto right = Vector3CrossProduct(forward, {0,1,0});
+        const auto eye = p - forward*6.f - right*2.6f + Vector3{0,3.1f,0};
+        Game::GetCamera() = overhead
+            ? Camera{p + Vector3{0,42,0}, p, {0,0,-1}, 34, CAMERA_ORTHOGRAPHIC}
+            : Camera{eye, p + forward*4.f + Vector3{0,0.6f,0}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
     }
 }
 
@@ -186,7 +215,9 @@ void DrawGame() {
     BeginDrawing();
         
     ClearBackground(RAYBLACK);
+    CityLook::Begin(render_texture, Game::GetCamera());
     DrawTextureProFitted(render_texture.texture, {0, 0, float(GetScreenWidth()), float(GetScreenHeight())}, WHITE);
+    EndShaderMode();
     Game::GetHUD().Draw();
     DrawFPS(100, 100);
     Lil::Input::Draw();

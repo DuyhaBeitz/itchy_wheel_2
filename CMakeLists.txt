@@ -33,6 +33,7 @@ else()
 endif()
 
 target_link_libraries(game PRIVATE shared)
+include(cmake/toon.cmake)
 include(lil_engine_sdk/lil_engine.cmake)
 if(ANDROID)
     target_link_options(game PRIVATE "-u" "ANativeActivity_onCreate")
