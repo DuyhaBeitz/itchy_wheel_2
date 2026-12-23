@@ -12,6 +12,7 @@
 #include "utils/ColliderHelper.hpp"
 
 #include <cmath>
+#include <cfloat>
 #include <deque>
 #include <random>
 #include <unordered_map>
@@ -154,8 +155,10 @@ struct Batch {
         Transform transform;
         Vector3 center;
         float radius;
-        bool visible = false;
+        bool visible = false, hidden = false;
+        float fraction = 1;
     };
+    bool modified = false;
     CityModel model;
     std::vector<Item> items;
     BoundingBox bounds{};
@@ -176,11 +179,12 @@ struct Batch {
 
     void Draw(const View& view, bool changed, bool keepCasters = false) {
         if (items.empty()) return;
-        bool dirty = false;
-        if (changed) {
+        bool dirty = modified;
+        modified = false;
+        if (changed || dirty) {
             for (auto& item : items) {
-                const bool visible = view.Visible(item.center, item.radius) ||
-                    (keepCasters && view.CastsShadow(item.center, item.radius));
+                const bool visible = !item.hidden && (view.Visible(item.center, item.radius) ||
+                    (keepCasters && view.CastsShadow(item.center, item.radius)));
                 dirty |= visible != item.visible;
                 item.visible = visible;
             }
@@ -200,6 +204,10 @@ struct PlacedBuilding {
     BuildingGeneratorComponent building;
     float radius = 0;
 
+    std::vector<size_t> indices;
+    BoundingBox box{};
+    float height = 0, goal = 0;
+
     PlacedBuilding(int seed, City::Lot lot) : building(seed, int(lot.shape)) {
         building.Local() = Placement(lot.pivot, lot.turns, City::Surface);
     }
@@ -217,6 +225,9 @@ struct CityBuilder::Generated {
     std::deque<PlacedBuilding> buildings;
     Batches streets, floors;
     View view;
+    std::vector<Vector3> lanes;
+    std::vector<Ray> sightlines;
+    bool cutaways = false, animating = false;
     bool streetsChanged = true, floorsChanged = true;
     JPH::BodyID ground;
     static constexpr double markLifetime = 12;
@@ -280,6 +291,9 @@ void CityBuilder::Generate() {
             const auto [junction, turns] = layout.RoadTile(p);
             if (junction == City::Junction::Tee || junction == City::Junction::Cross)
                 m_city->crossings.emplace(z * layout.Width() + x, Generated::Crossing{p.Center()});
+            for (int dx : {-2, 2})
+                for (int dz : {-2, 2})
+                    m_city->lanes.push_back(Vector3Add(p.Center(), {float(dx),City::Surface,float(dz)}));
             const auto& set = streets[static_cast<int>(junction)];
             tile(set.road, p, turns);
             // The straight curb runs along Z while the road markings run along X.
@@ -326,7 +340,9 @@ void CityBuilder::UpdateInstances(bool mapChanged) {
         city.floorsChanged = true;
     }
     std::mt19937 rng(m_seed);
-    for (auto& [building, radius] : city.buildings) {
+    for (auto& placed : city.buildings) {
+        auto& building = placed.building;
+        auto& radius = placed.radius;
         if (moved) building.ApplyParentTransform(m_transform);
         if (reroll) {
             building.m_seed = rng() & 0x7fffffff;
@@ -337,10 +353,21 @@ void CityBuilder::UpdateInstances(bool mapChanged) {
         building.SyncCollisions();
         if (moved || reroll) {
             radius = 0;
+            placed.indices.clear();
             for (const auto& piece : building.m_pieces) {
                 const auto& key = piece.model_key;
                 auto& batch = city.floors.try_emplace(key, key).first->second;
+                placed.indices.push_back(batch.items.size());
                 const auto& item = batch.Add(building.PieceTransform(piece));
+                if (placed.indices.size() == 1) {
+                    const auto& t = building.Local();
+                    const auto a = Vector3Add(t.translation, ToWorldVector(t, batch.bounds.min));
+                    const auto b = Vector3Add(t.translation, ToWorldVector(t, batch.bounds.max));
+                    placed.box = {Vector3Min(a,b), Vector3Max(a,b)};
+                    placed.box.min.y = City::Surface;
+                    placed.height = placed.goal = building.m_pieces.back().local.translation.y;
+                    placed.box.max.y = City::Surface + placed.height + 3;
+                }
                 radius = std::max(radius, Vector3Distance(building.GetPosition(), item.center) + item.radius);
             }
         }
@@ -499,12 +526,109 @@ void CityBuilder::LayoutUpdate() {
     UpdateInstances();
 }
 
+Vector3 CityBuilder::CameraFocus() const {
+    if (!m_city) return GetPosition();
+    const auto& layout = m_city->layout;
+    const auto center = Vector3{(layout.Width()-1)*4.f, 0, (layout.Height()-1)*4.f};
+    auto best = center;
+    float score = FLT_MAX;
+    for (int z = 0; z < layout.Height(); ++z) {
+        for (int x = 0; x < layout.Width(); ++x) {
+            const City::Cell cell{x,z};
+            if (!layout.IsRoad(cell)) continue;
+            const auto type = layout.RoadTile(cell).junction;
+            const bool junction = type == City::Junction::Tee || type == City::Junction::Cross;
+            const float cost = Vector3Distance(cell.Center(), center) + (junction ? 0 : 24);
+            if (cost < score) {
+                score = cost;
+                best = cell.Center();
+            }
+        }
+    }
+    best.y = City::Surface;
+    return Vector3Add(GetPosition(), ToWorldVector(m_transform, best));
+}
+
+void CityBuilder::UpdateCutaways(bool changed) {
+    auto& city = *m_city;
+    const bool active = managementView && city.view.aspect && HasScale(m_transform);
+    changed |= active != city.cutaways;
+    city.cutaways = active;
+    if (!changed && !city.animating) return;
+
+    // Rays start on the road. The first hit on a facade gives the highest
+    // roof that still leaves that lane visible from the current perspective.
+    if (changed) {
+        city.sightlines.clear();
+        if (active) {
+            const auto eye = ToLocalVector(m_transform, Vector3Subtract(city.view.camera.position, GetPosition()));
+            const auto focus = ToLocalVector(m_transform, Vector3Subtract(city.view.camera.target, GetPosition()));
+            // Protect the junction and its immediate approaches. Distant lanes
+            // behind the skyline should never trigger a cutaway.
+            constexpr float radius = 2 * City::TileSize;
+            for (auto point : city.lanes) {
+                if (Vector3DistanceSqr(point, focus) > radius * radius) continue;
+                city.sightlines.push_back({point, Vector3Normalize(Vector3Subtract(eye, point))});
+            }
+        }
+    }
+    city.animating = false;
+    const float blend = 1.f - std::exp(-18.f * GetFrameTime());
+    for (auto& placed : city.buildings) {
+        auto& building = placed.building;
+        const auto& pieces = building.m_pieces;
+        if (pieces.size() < 3) continue;
+        const float full = pieces.back().local.translation.y;
+        if (changed) {
+            placed.goal = full;
+            const auto fromFocus = Vector3Subtract(building.GetPosition(), city.view.camera.target);
+            const bool foreground = Vector3DotProduct(fromFocus, city.view.forward) < 0;
+            if (active && foreground && city.view.Visible(building.GetPosition(), placed.radius)) {
+                const auto& roof = city.floors.at(pieces.back().model_key);
+                float limit = full;
+                for (const auto& ray : city.sightlines) {
+                    const auto hit = GetRayCollisionBox(ray, placed.box);
+                    if (hit.hit) limit = std::min(limit, hit.point.y - City::Surface - roof.bounds.max.y - 0.35f);
+                }
+                // Keep the ground floor and as many complete stories as fit.
+                placed.goal = pieces[1].local.translation.y;
+                for (size_t i = 2; i < pieces.size() && pieces[i].local.translation.y <= limit; ++i)
+                    placed.goal = pieces[i].local.translation.y;
+            }
+        }
+        if (placed.height == placed.goal) continue;
+        placed.height += (placed.goal - placed.height) * blend;
+        if (!active || std::abs(placed.height - placed.goal) < 0.015f) placed.height = placed.goal;
+        city.animating |= placed.height != placed.goal;
+        for (size_t i = 1; i < pieces.size(); ++i) {
+            auto piece = pieces[i];
+            auto& batch = city.floors.at(piece.model_key);
+            auto& item = batch.items[placed.indices[i]];
+            const bool roof = i+1 == pieces.size();
+            const float base = piece.local.translation.y;
+            const float fraction = roof ? 1.f : std::clamp((placed.height - base) /
+                (pieces[i+1].local.translation.y - base), 0.f, 1.f);
+            const bool hidden = fraction < 0.001f;
+            if (!roof && item.hidden == hidden && (hidden || (fraction == 1 && item.fraction == 1))) continue;
+            item.hidden = hidden;
+            item.fraction = fraction;
+            if (roof) piece.local.translation.y = placed.height;
+            else piece.local.scale.y = fraction;
+            item.transform = building.PieceTransform(piece);
+            const auto center = Vector3Scale(Vector3Add(batch.bounds.min, batch.bounds.max), 0.5f);
+            item.center = Vector3Add(item.transform.translation, ToWorldVector(item.transform, center));
+            batch.modified = true;
+        }
+    }
+}
+
 void CityBuilder::Draw() {
     Actor::Draw();
     if (!m_city) return;
     auto& city = *m_city;
     const bool viewChanged = city.view.Update();
     const bool shadowsChanged = city.view.UpdateShadows();
+    UpdateCutaways(viewChanged || city.floorsChanged);
     for (auto& [key, batch] : city.streets) batch.Draw(city.view, viewChanged || city.streetsChanged);
     for (auto& [key, batch] : city.floors) batch.Draw(city.view, viewChanged || shadowsChanged || city.floorsChanged, true);
     city.streetsChanged = city.floorsChanged = false;
@@ -531,8 +655,8 @@ void CityBuilder::DebugDraw() {
     if (!m_city) return;
     if (!m_city->ground.IsInvalid()) DrawDebugPhysicsBody(m_city->ground);
     if (!m_city->collides) return;
-    for (auto& [building, radius] : m_city->buildings)
-        if (m_city->view.Visible(building.GetPosition(), radius)) building.DebugDraw();
+    for (auto& placed : m_city->buildings)
+        if (m_city->view.Visible(placed.building.GetPosition(), placed.radius)) placed.building.DebugDraw();
 }
 
 RayCollision CityBuilder::Raycast(Ray ray) const {
@@ -553,6 +677,7 @@ RayCollision CityBuilder::Raycast(Ray ray) const {
     // the ray intersects its cached bounding sphere before the nearest hit.
     for (const auto& [key, batch] : m_city->floors) {
         for (const auto& item : batch.items) {
+            if (item.hidden) continue;
             const auto delta = Vector3Subtract(item.center, ray.position);
             const float along = Vector3DotProduct(delta, ray.direction);
             if (along < -item.radius || (closest.hit && along - item.radius > closest.distance)) continue;

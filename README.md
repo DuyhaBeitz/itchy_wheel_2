@@ -125,8 +125,13 @@ cmake --build build --target city_traffic_tests
 
 ### Game rendering
 
-The game starts with a perspective follow camera. Press **C** for the
-overhead view and **N** to switch between day and night.
+The game opens over the city in an angled perspective view. Pan with **WASD**,
+arrows or a right/middle mouse drag. Scroll to zoom, rotate in quarter turns
+with **Q/E**, and reset with **Home**. **C** switches to the chase camera
+and back. **N** switches between day and night. Press **B** to toggle between
+full-height buildings and automatic cutaways. Only foreground buildings that
+block lanes within two tiles of the camera target retract. Editor geometry
+and collisions stay intact.
 Both outline modes start enabled. **1** toggles normal creases, **2** toggles
 depth silhouettes, and **O** cycles black, plum, navy and white. Set any
 raylib RGBA color in `CityLook::outline.color` for custom ink. Normals are

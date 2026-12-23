@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include "Character.hpp"
 #include "Heightmap.hpp"
 #include "Car.hpp"
@@ -8,6 +10,7 @@
 #include "BuildingGeneratorComponent.hpp"
 #include "CityBuilder.hpp"
 #include "utils/FileHelper.hpp"
+#include "lil3d/lil3d.h"
 
 #include "Assets.hpp"
 #include "Game.hpp"
@@ -56,6 +59,55 @@ int main() {
 
 // Populate only the bundled example when the scene has no authored traffic.
 static uuids::uuid followedCar{};
+namespace {
+struct ManagementCamera {
+    Vector3 focus{}, goal{};
+    float yaw = PI/4, targetYaw = PI/4;
+    float distance = 86, targetDistance = 86;
+
+    Camera Update(float frameTime) {
+        const float seconds = std::min(frameTime, 0.1f);
+        const float blend = 1.f - std::exp(-12.f * seconds);
+        if (IsKeyPressed(KEY_Q)) targetYaw -= PI/2;
+        if (IsKeyPressed(KEY_E)) targetYaw += PI/2;
+        yaw += (targetYaw - yaw) * blend;
+        if (std::abs(targetYaw - yaw) < 0.0001f) yaw = targetYaw;
+        targetDistance = std::clamp(targetDistance * std::exp(-0.14f * GetMouseWheelMove()), 24.f, 190.f);
+        distance += (targetDistance - distance) * blend;
+        if (std::abs(targetDistance - distance) < 0.001f) distance = targetDistance;
+
+        const Vector3 back{std::sin(yaw),0,std::cos(yaw)};
+        const Vector3 right{back.z,0,-back.x};
+        const auto held = [](int key, int arrow) { return int(IsKeyDown(key) || IsKeyDown(arrow)); };
+        auto pan = right * float(held(KEY_D, KEY_RIGHT) - held(KEY_A, KEY_LEFT))
+                 + back * float(held(KEY_S, KEY_DOWN) - held(KEY_W, KEY_UP));
+        goal = goal + Vector3Normalize(pan) * (seconds * distance * 0.55f);
+        constexpr float pitch = 37.f * DEG2RAD;
+        if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+            const auto delta = GetMouseDelta();
+            const float units = 2 * distance * std::tan(15.f * DEG2RAD) / std::max(1, GetScreenHeight());
+            goal = goal - (right * delta.x + back * (delta.y / std::sin(pitch))) * units;
+        }
+        focus = Vector3Lerp(focus, goal, blend);
+        if (Vector3DistanceSqr(focus, goal) < 0.000001f) focus = goal;
+        const auto eye = focus + back * (distance * std::cos(pitch)) + Vector3{0,distance * std::sin(pitch),0};
+        return {eye, focus, {0,1,0}, 30, CAMERA_PERSPECTIVE};
+    }
+} management;
+bool chase = false;
+
+void CenterView() {
+    for (auto& [id, actor] : Lil::World().Actors()) {
+        if (auto* city = dynamic_cast<CityBuilder*>(actor.get())) {
+            city->LayoutUpdate();
+            management = {};
+            management.focus = management.goal = city->CameraFocus();
+            return;
+        }
+    }
+}
+}
+
 static void InitTraffic() {
     auto& world = Lil::World();
     CityBuilder* city = nullptr;
@@ -94,6 +146,8 @@ static void InitTraffic() {
 }
 
 void InitGame() {
+    LIL3D_SetHint(LIL3D_HINT_SHADOW_MAP_SIZE, 4096);
+    LIL3D_SetHint(LIL3D_HINT_SHADOW_FILTER, 0);
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     CityLook::Configure();
 #ifdef __EMSCRIPTEN__
@@ -102,14 +156,14 @@ void InitGame() {
 #else
     Lil::Render::InitWindow(0, 0, "game");
 #endif
-    
+
     float render_scale = 1.0f;
     int RENDER_W = GetScreenWidth() * render_scale;
     int RENDER_H = GetScreenHeight() * render_scale;
     Lil::Render::SetResolution(RENDER_W, RENDER_H);
     render_texture = CityLook::Init(RENDER_W, RENDER_H);
     SetTraceLogLevel(LOG_ALL);
-    DisableCursor();
+    EnableCursor();
     SetWindowState(FLAG_WINDOW_RESIZABLE);
     SetTargetFPS(0);
 
@@ -118,6 +172,7 @@ void InitGame() {
     Lil::SceneManager().LoadScene("scene.json");
 
     InitTraffic();
+    CenterView();
 
     Lil::World().SetSimulationGoing(true);
 
@@ -150,8 +205,13 @@ void UpdateGame() {
         night = !night;
         CityLook::SetPalette(night ? CityLook::night : CityLook::day);
     }
-    static bool overhead = false;
-    if (IsKeyPressed(KEY_C)) overhead = !overhead;
+    static bool cutaways = true;
+    if (IsKeyPressed(KEY_B)) cutaways = !cutaways;
+    if (IsKeyPressed(KEY_C)) chase = !chase;
+    if (IsKeyPressed(KEY_HOME)) {
+        chase = false;
+        CenterView();
+    }
     if (IsKeyPressed(KEY_ONE)) CityLook::outline.normals = !CityLook::outline.normals;
     if (IsKeyPressed(KEY_TWO)) CityLook::outline.depth = !CityLook::outline.depth;
     if (IsKeyPressed(KEY_O)) {
@@ -167,16 +227,20 @@ void UpdateGame() {
     #endif
 
     Lil::Engine::Get().Update(GetFrameTime(), dt);
-    if (auto* car = Lil::World().GetActor(followedCar)) {
+    auto* car = Lil::World().GetActor(followedCar);
+    chase = chase && car;
+    for (auto& [id, actor] : Lil::World().Actors())
+        if (auto* city = dynamic_cast<CityBuilder*>(actor.get())) city->managementView = !chase && cutaways;
+    if (!chase) {
+        Game::GetCamera() = management.Update(GetFrameTime());
+    } else {
         const auto p = car->GetPosition();
         auto forward = Vector3RotateByQuaternion({0,0,1}, car->GetRotation());
         forward.y = 0;
         forward = Vector3Normalize(forward);
         const auto right = Vector3CrossProduct(forward, {0,1,0});
         const auto eye = p - forward*6.f - right*2.6f + Vector3{0,3.1f,0};
-        Game::GetCamera() = overhead
-            ? Camera{p + Vector3{0,42,0}, p, {0,0,-1}, 34, CAMERA_ORTHOGRAPHIC}
-            : Camera{eye, p + forward*4.f + Vector3{0,0.6f,0}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
+        Game::GetCamera() = Camera{eye, p + forward*4.f + Vector3{0,0.6f,0}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
     }
 }
 

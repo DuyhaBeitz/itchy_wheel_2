@@ -30,6 +30,9 @@ public:
 
     static void ProcessPopulationRequests();
     int PopulateCars();
+    // Runtime view only. Never serialized into the level.
+    bool managementView = false;
+    Vector3 CameraFocus() const;
     void Generate();
     void SimulationUpdate(float dt) override;
     void LayoutUpdate() override;
@@ -84,6 +87,7 @@ private:
     bool m_publishTraffic = false;
     struct Generated;
     std::unique_ptr<Generated> m_city;
+    void UpdateCutaways(bool changed);
     void UpdateInstances(bool mapChanged = false);
 };
 LIL_REFLECT(CityBuilder, bases<Actor>,
