@@ -267,6 +267,10 @@ static void DrawTextureProFitted(Texture2D texture, Rectangle target, Color tint
 }
 
 void DrawGame() {
+    // A centimeter near plane loses depth precision at city scale. Keep
+    // it proportional to the orbit radius, with room for close chase shots.
+    const double nearPlane = chase ? 0.15 : management.distance * 0.025;
+    rlSetClipPlanes(nearPlane, rlGetCullDistanceFar());
     Lil::Render::BeginView(Game::GetCamera(), {0, 0, float(render_texture.texture.width), float(render_texture.texture.height)}, &render_texture);
     Lil::Render::BeginScene();
         Lil::World().Draw();

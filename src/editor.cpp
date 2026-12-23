@@ -10,6 +10,7 @@
 
 #include <LilEngine/LilEngine.hpp>
 #include <LilEditor/LilEditor.hpp>
+#include <rlgl.h>
 
 constexpr int target_fps = 120;
 constexpr float dt = 1.0f / float(target_fps);
@@ -23,6 +24,8 @@ int main() {
     Lil::Engine().Get().Init();
 
     Lil::Editor::Get().Init();
+    // The free camera still needs close inspection of individual models.
+    rlSetClipPlanes(0.25, rlGetCullDistanceFar());
 
     while (!WindowShouldClose()) {
         Lil::Editor::Get().Update(GetFrameTime(), dt);
