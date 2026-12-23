@@ -26,6 +26,9 @@ public:
     void Report(const CarState& car);
     void Publish();
     const CarState* At(Vector3 position, float radius, const uuids::uuid& ignore = {}) const;
+    // Nearest footprint along an oriented corridor in the XZ plane.
+    const CarState* InBox(Vector3 center, Vector3 forward, float halfLength, float halfWidth,
+                          const uuids::uuid& ignore = {}) const;
     const CarState* Find(const uuids::uuid& id) const {
         auto it = current.find(id);
         return it == current.end() ? nullptr : &it->second;

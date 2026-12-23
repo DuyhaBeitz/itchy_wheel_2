@@ -31,6 +31,7 @@ public:
     void SetupComponents() override;
     void LayoutUpdate() override;
     void SimulationUpdate(float dt) override;
+    Transform ChassisTransform() const;
     void Draw() override;
     RayCollision Raycast(Ray ray) const override;
 
@@ -81,6 +82,7 @@ private:
     uuids::uuid m_cityId{}, m_passing{};
     bool m_wasDriving = false;
     float m_offset = 0;
+    float m_visualRoll = 0;
     Lil::Render::Light m_lights[2];
 
     TextureParticleEmitterComponent m_smoke;

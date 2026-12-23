@@ -38,6 +38,10 @@ public:
     const City::CarState* GetCarAt(Vector3 position, float radius, const uuids::uuid& ignore = {}) const {
         return m_traffic.At(position, radius, ignore);
     }
+    const City::CarState* GetCarInBox(Vector3 center, Vector3 forward, float halfLength,
+                                       float halfWidth, const uuids::uuid& ignore = {}) const {
+        return m_traffic.InBox(center, forward, halfLength, halfWidth, ignore);
+    }
     bool IsFree(Vector3 position, float radius = 1, const uuids::uuid& ignore = {}) const {
         return GetCarAt(position, radius, ignore) == nullptr;
     }

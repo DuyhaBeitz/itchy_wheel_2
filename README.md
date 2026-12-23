@@ -64,7 +64,9 @@ the chassis hull. On six-wheel trucks the rear pairs share a simulated axle.
   higher cruise target, even after matching the lead car’s speed. Manual
   vehicles report their measured speed as their target. A pass can extend
   through a junction when the lane continues straight and the driver sees
-  no traffic on either side approach.
+  no traffic on either side approach. For passing, the forward box extends
+  at least 1.35 seconds ahead at the current speed. A side box checks the
+  passing lane before pulling out and the home lane before merging back.
   `m_pass_offset` shifts toward the opposite lane, from −2 to −4 units.
 - `m_headlights` enables the two spotlights.
 
@@ -76,6 +78,8 @@ city publishes the next snapshot. Paused layout updates preserve it.
 
 ```cpp
 city->RegisterCar({GetID(), center, forward, halfLength, halfWidth, speed, desiredSpeed});
+// Find the first vehicle along an oriented box in the XZ plane.
+auto* lead = city->GetCarInBox(boxCenter, forward, halfLength, halfWidth, GetID());
 if (!city->IsFree(probePosition, radius, GetID())) {
     // Another vehicle's footprint intersects the probe in the XZ plane.
 }

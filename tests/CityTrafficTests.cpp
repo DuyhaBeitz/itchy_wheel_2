@@ -21,6 +21,10 @@ void Snapshot() {
     Check(!traffic.At({-8,0,2},0.9f), "outside footprint");
     Check(traffic.At({-8,0,2},1), "radius touches side");
     Check(!traffic.At(car.position,1,a), "self exclusion");
+    Check(traffic.InBox({-8,0,-4}, {0,0,1}, 3, 0.5f), "crossing box contact");
+    Check(!traffic.InBox({-8,0,-4}, {0,0,1}, 2.9f, 0.5f), "box gap");
+    Check(!traffic.InBox({-8,0,0}, {1,0,1}, 5, 1, a), "box self exclusion");
+    Check(!traffic.InBox({-4,0,2}, {1,0,-1}, 4, 0.3f), "angled box near miss");
     car.position = {16,0,16};
     traffic.Report(car);
     car.id = b;
@@ -120,6 +124,26 @@ void Passing(Lil::Assets::Texture map, bool overtakes, bool blocked) {
     Check(city->IsFree({34,0,18}), "removed car");
 }
 
+void RollingPass(Lil::Assets::Texture map) {
+    Start(map);
+    auto* car = Spawn(12,18,0,10);
+    auto* van = Spawn(52,18,4,3);
+    car->m_overtakes = true;
+    bool started = false;
+    for (int i = 0; i < 900; ++i) {
+        Step(1);
+        started |= car->IsPassing();
+        if (!started) continue;
+        Check(car->GetVehicleState().speed > 5, "unnecessary braking during pass");
+        const auto p = car->GetPosition();
+        const auto q = van->GetPosition();
+        if (std::abs(p.x - q.x) < 3)
+            Check(std::abs(p.z - q.z) > 1.8f, "insufficient lateral clearance");
+        if (!car->IsPassing() && p.x > q.x + 6 && std::abs(p.z - 18) < 0.3f) return;
+    }
+    Check(false, "rolling pass did not complete");
+}
+
 void PassingFromMatchedSpeed(Lil::Assets::Texture map) {
     auto* city = Start(map);
     auto* car = Spawn(12,18,0,5);
@@ -133,6 +157,54 @@ void PassingFromMatchedSpeed(Lil::Assets::Texture map) {
     Step(1);
     Check(city->GetCar(car->GetID())->desiredSpeed == 5.75f, "reported cruise target");
     Check(car->IsPassing(), "higher desired speed should allow passing immediately");
+}
+
+void SlowScenePass(Lil::Assets::Texture loop) {
+    Start(loop);
+    auto* sedan = Spawn(101.58f,32.05f,0,5);
+    auto* van = Spawn(101.93f,57.07f,4,1);
+    sedan->SetRotation(QuaternionIdentity());
+    van->SetRotation(QuaternionIdentity());
+    sedan->m_overtakes = true;
+    int leaningFrames = 0;
+    for (int i = 0; i < 15*60; ++i) {
+        Step(1);
+        if (!sedan->IsPassing()) continue;
+        const auto side = Vector3RotateByQuaternion({0,0,1}, sedan->ChassisTransform().rotation);
+        if (std::abs(side.y) > std::sin(3.f * DEG2RAD)) ++leaningFrames;
+    }
+    Check(leaningFrames >= 30, "low-speed pass should show sustained body roll");
+    Check(!sedan->IsPassing() && sedan->GetPosition().z > van->GetPosition().z + 6,
+          "sedan failed to pass slow van before the turn");
+}
+
+void ScenePass(Lil::Assets::Texture loop) {
+    Start(loop);
+    auto* sedan = Spawn(101.88f,28.18f,0,15);
+    auto* van = Spawn(101.65f,57.07f,4,1);
+    sedan->SetPosition({101.88f,1.25f,28.18f});
+    van->SetPosition({101.65f,1.64f,57.07f});
+    sedan->SetRotation(QuaternionIdentity());
+    van->SetRotation(QuaternionIdentity());
+    sedan->m_overtakes = true;
+    sedan->m_pass_offset = -10;
+    float peak = 0;
+    for (int i = 0; i < 7*60; ++i) {
+        Step(1);
+        const auto p = sedan->GetPosition();
+        const auto q = van->GetPosition();
+        Check(p.x > 101 && p.x < 107, "lane change crossed the curb");
+        if (std::abs(p.z - q.z) < 4.5f)
+            Check(p.x - q.x > 2.2f, "sedan clipped the van");
+        if (sedan->IsPassing()) {
+            // The model's local Z axis runs across the chassis.
+            const auto side = Vector3RotateByQuaternion({0,0,1}, sedan->ChassisTransform().rotation);
+            peak = std::max(peak, std::abs(std::asin(side.y)) * RAD2DEG);
+        }
+    }
+    Check(peak > 2 && peak < 6, "expected visible but modest body roll");
+    const auto end = sedan->GetPosition();
+    Check(end.z > 90 && std::abs(end.x - 102) < 0.6f, "sedan failed to merge before bend");
 }
 
 void RepeatPass(Lil::Assets::Texture loop) {
@@ -225,8 +297,11 @@ int main(int argc, char**) {
     Passing(straight,false,false);
     Passing(straight,true,false);
     Passing(straight,true,true);
+    RollingPass(straight);
     PassingFromMatchedSpeed(straight);
     Oncoming(straight);
+    SlowScenePass(loop);
+    ScenePass(loop);
     RepeatPass(loop);
     CrossingTraffic(loop);
     Start(loop);

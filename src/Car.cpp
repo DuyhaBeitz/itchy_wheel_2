@@ -110,7 +110,9 @@ void Car::AlignChassis() {
     if (!hull) return;
     JPH::RefConst<JPH::Shape> mounted = new JPH::RotatedTranslatedShape(
         JphVector3(m_mount.translation), JphQuat(m_mount.rotation), hull);
-    auto offset = JPH::Vec3(0, -cfg.half_vehicle_height, 0) - mounted->GetCenterOfMass();
+    // Raise the center of mass slightly for body roll without moving the wheel hubs.
+    constexpr float lift = 0.10f;
+    auto offset = JPH::Vec3(0, -cfg.half_vehicle_height + lift, 0) - mounted->GetCenterOfMass();
     JPH::RefConst<JPH::Shape> shape = new JPH::OffsetCenterOfMassShape(mounted, offset);
     Lil::Physics().GetBodyInterface().SetShape(m_body_id, shape, false, JPH::EActivation::Activate);
     JPH::BodyLockWrite lock(Lil::Physics().GetSystem()->GetBodyLockInterface(), m_body_id);
@@ -188,7 +190,11 @@ void Car::UpdateTireEffects(float dt, CityBuilder* city) {
         const float skidFactor = std::clamp((wheel.skid - 0.30f) / 0.5f, 0.f, 1.f);
         const float speedFactor = std::clamp((state.speed - 2.5f) / 3.5f, 0.f, 1.f);
         const float strength = 0.8f * skidFactor * speedFactor;
-        if (strength > 0.04f && city && city->IsRoadContact(tire->GetContactBodyID(), contact)) {
+        // Acceleration unloads the driven front axle. Keep straight AI
+        // launches clean while allowing slides, braking and manual burnouts.
+        const bool straightLaunch = m_autopilot && mForward > 0 && mBrake == 0 &&
+                                    mHandBrake == 0 && state.lat_slid[i] < 0.2f;
+        if (!straightLaunch && strength > 0.04f && city && city->IsRoadContact(tire->GetContactBodyID(), contact)) {
             const float length = Vector3Distance(contact, wheel.lastMark);
             // Accumulate short steps, but never connect a teleport.
             if (wheel.marking && length >= 0.3f && length < City::TileSize / 2)
@@ -208,11 +214,17 @@ void Car::UpdateTireEffects(float dt, CityBuilder* city) {
     }
 }
 
+Transform Car::ChassisTransform() const {
+    auto body = m_transform;
+    body.rotation = QuaternionMultiply(body.rotation, QuaternionFromAxisAngle({0,0,1}, m_visualRoll));
+    return ApplyLocalTransform(body, m_mount);
+}
+
 void Car::Draw() {
     if (!IsVisible()) return;
     Vehicle::Draw();
     if (m_smoke.ParticleCount()) m_smoke.Draw();
-    const auto t = ApplyLocalTransform(m_transform, m_mount);
+    const auto t = ChassisTransform();
     Lil::Assets::ModelDraw(m_vehicle_config.chassis_model, t.translation, t.rotation, t.scale);
     for (const auto& wheel : m_wheels) {
         const auto w = WheelTransform(wheel);
@@ -221,7 +233,7 @@ void Car::Draw() {
 }
 
 RayCollision Car::Raycast(Ray ray) const {
-    auto hit = Lil::Assets::ModelRaycast(m_vehicle_config.chassis_model, ray, ApplyLocalTransform(m_transform, m_mount));
+    auto hit = Lil::Assets::ModelRaycast(m_vehicle_config.chassis_model, ray, ChassisTransform());
     for (const auto& wheel : m_wheels) {
         const auto other = Lil::Assets::ModelRaycast(wheel.key, ray, WheelTransform(wheel));
         if (other.hit && (!hit.hit || other.distance < hit.distance)) hit = other;

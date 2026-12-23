@@ -35,6 +35,45 @@ void Traffic::Publish() {
     }
 }
 
+const CarState* Traffic::InBox(Vector3 center, Vector3 forward, float length, float width,
+                               const uuids::uuid& ignore) const {
+    forward.y = 0;
+    if (length < 0 || width < 0 || Vector3LengthSqr(forward) == 0) return nullptr;
+    forward = Vector3Normalize(forward);
+    const Vector3 right{-forward.z, 0, forward.x};
+    const float rx = std::abs(forward.x)*length + std::abs(right.x)*width;
+    const float rz = std::abs(forward.z)*length + std::abs(right.z)*width;
+    const CarState* best = nullptr;
+    float nearest = length;
+    for (int z = CellIndex(center.z-rz); z <= CellIndex(center.z+rz); ++z) {
+        for (int x = CellIndex(center.x-rx); x <= CellIndex(center.x+rx); ++x) {
+            auto cell = cells.find(Key(x,z));
+            if (cell == cells.end()) continue;
+            for (const auto* car : cell->second) {
+                if (car->id == ignore) continue;
+                // Separating axes of both rectangles, including cars crossing at an angle.
+                const auto delta = Vector3Subtract(car->position, center);
+                const float along = Vector3DotProduct(delta, forward);
+                const float across = Vector3DotProduct(delta, right);
+                const float c = Vector3DotProduct(car->forward, forward);
+                const float s = Vector3DotProduct(car->forward, right);
+                const float C = std::abs(c), S = std::abs(s);
+                const float extent = C*car->halfLength + S*car->halfWidth;
+                if (std::abs(along) > length + extent ||
+                    std::abs(across) > width + S*car->halfLength + C*car->halfWidth ||
+                    std::abs(along*c + across*s) > car->halfLength + C*length + S*width ||
+                    std::abs(across*c - along*s) > car->halfWidth + S*length + C*width) continue;
+                const float distance = along - extent;
+                if (!best || distance < nearest || (distance == nearest && car->id < best->id)) {
+                    best = car;
+                    nearest = distance;
+                }
+            }
+        }
+    }
+    return best;
+}
+
 const CarState* Traffic::At(Vector3 position, float radius, const uuids::uuid& ignore) const {
     radius = std::max(0.f, radius);
     const CarState* best = nullptr;
