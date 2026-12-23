@@ -3,7 +3,7 @@
 
 namespace CityLook {
 struct Outline {
-    bool normals = true;
+    bool normals = false;
     bool depth = true;
     Color color = BLACK;
 };

@@ -12,7 +12,8 @@ struct CarState {
     Vector3 forward;
     float halfLength;
     float halfWidth;
-    float speed;
+    float speed = 0;
+    float desiredSpeed = speed; // Manual vehicles default to their measured speed.
 };
 
 // Reports never change the snapshot that drivers are currently reading.

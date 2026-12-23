@@ -39,7 +39,8 @@ void Car::SimulationUpdate(float dt) {
     if (city) {
         const auto center = Vector3Add(position, Vector3Scale(forward, m_center));
         const float speed = bodies.GetLinearVelocity(m_body_id).Length();
-        city->RegisterCar({GetID(), center, forward, m_halfLength, m_halfWidth, speed});
+        city->RegisterCar({GetID(), center, forward, m_halfLength, m_halfWidth, speed,
+                           m_autopilot ? std::max(0.f, m_cruise_speed) : speed});
         if (m_autopilot) Drive(*city, position, forward, speed, dt);
     } else if (m_autopilot) {
         mRight = mForward = 0;
@@ -87,17 +88,40 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
         for (float d = nose; d <= nose + scan; d += 1) {
             const auto* lead = city.GetCarAt(ahead(lane.point,d), probe, GetID());
             if (!lead) continue;
-            if (Vector3DotProduct(lead->forward, lane.tangent) < 0.9f ||
-                lead->speed + 1 >= m_cruise_speed) break;
+            // Following can equalize measured speeds. Compare unconstrained
+            // cruise targets before applying the following-distance controller.
+            const float advantage = m_cruise_speed - lead->desiredSpeed;
+            if (Vector3DotProduct(lead->forward, lane.tangent) < 0.9f || advantage <= 0) break;
             // Allow for the lead car moving throughout the pass and for traffic
             // approaching at our cruise speed while we are in the opposite lane.
             const float distance = d + 2*lead->halfLength + 2*m_halfLength + gap;
-            const float seconds = distance / (m_cruise_speed - lead->speed) + 2;
+            const float seconds = distance / advantage + 2;
             const float room = m_cruise_speed * seconds;
             if (-passOffset < probe + lead->halfWidth) break;
+            // A junction can still carry a straight lane. Verify the actual
+            // path and check both side approaches before committing to it.
             bool straight = true;
-            for (float s = 0; s <= room; s += City::TileSize/2)
-                if (!city.IsStraight(ahead(lane.point,s))) { straight = false; break; }
+            for (float s = 0; s <= room; s += City::TileSize/2) {
+                const auto p = ahead(lane.point, s);
+                if (city.IsStraight(p)) continue;
+                const auto through = city.GetLaneAt(p, side, 0, lane.tangent, lane.tangent);
+                if (!through.valid || Vector3DotProduct(through.tangent, lane.tangent) < 0.999f ||
+                    Vector3DistanceSqr(through.point, p) > 0.01f) {
+                    straight = false;
+                    break;
+                }
+                const float half = City::TileSize / 2;
+                const auto center = Vector3Add(p, Vector3Scale(right, side == Road::Right ? -half/2 : half/2));
+                for (float offset = 1.5f*half; offset <= room + scan; offset += half) {
+                    const auto delta = Vector3Scale(right, offset);
+                    if (!city.IsFree(Vector3Add(center, delta), half, GetID()) ||
+                        !city.IsFree(Vector3Subtract(center, delta), half, GetID())) {
+                        straight = false;
+                        break;
+                    }
+                }
+                if (!straight) break;
+            }
             if (straight && clear(passingLane, -scan, 2*room + scan)) m_passing = lead->id;
             break;
         }

@@ -60,7 +60,11 @@ the chassis hull. On six-wheel trucks the rear pairs share a simulated axle.
 - `m_side` selects left- or right-hand driving. Speeds are in units per second.
 - `m_check_distance` controls how far the driver looks beyond the nose.
   `m_clearance` sets the stopping gap. Moving cars leave extra space.
-- `m_overtakes` enables passing slower cars on clear straights.
+- `m_overtakes` enables passing on clear straights when the follower has a
+  higher cruise target, even after matching the lead car’s speed. Manual
+  vehicles report their measured speed as their target. A pass can extend
+  through a junction when the lane continues straight and the driver sees
+  no traffic on either side approach.
   `m_pass_offset` shifts toward the opposite lane, from −2 to −4 units.
 - `m_headlights` enables the two spotlights.
 
@@ -71,7 +75,7 @@ if another driver has already reported. A missed report expires when the
 city publishes the next snapshot. Paused layout updates preserve it.
 
 ```cpp
-city->RegisterCar({GetID(), center, forward, halfLength, halfWidth, speed});
+city->RegisterCar({GetID(), center, forward, halfLength, halfWidth, speed, desiredSpeed});
 if (!city->IsFree(probePosition, radius, GetID())) {
     // Another vehicle's footprint intersects the probe in the XZ plane.
 }

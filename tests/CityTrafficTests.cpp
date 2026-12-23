@@ -120,6 +120,55 @@ void Passing(Lil::Assets::Texture map, bool overtakes, bool blocked) {
     Check(city->IsFree({34,0,18}), "removed car");
 }
 
+void PassingFromMatchedSpeed(Lil::Assets::Texture map) {
+    auto* city = Start(map);
+    auto* car = Spawn(12,18,0,5);
+    auto* lead = Spawn(23,18,1,5);
+    car->m_overtakes = true;
+    Step(180);
+    Check(!car->IsPassing(), "equal cruise targets should stay in lane");
+    Check(std::abs(car->GetVehicleState().speed - lead->GetVehicleState().speed) < 0.2f,
+          "cars should be travelling at matching speeds");
+    car->m_cruise_speed = 5.75f;
+    Step(1);
+    Check(city->GetCar(car->GetID())->desiredSpeed == 5.75f, "reported cruise target");
+    Check(car->IsPassing(), "higher desired speed should allow passing immediately");
+}
+
+void RepeatPass(Lil::Assets::Texture loop) {
+    Start(loop);
+    auto* sedan = Spawn(101.7f,28.57f,0,15);
+    auto* van = Spawn(101.65f,34.94f,4,3);
+    sedan->SetRotation(QuaternionIdentity());
+    van->SetRotation(QuaternionIdentity());
+    sedan->m_overtakes = true;
+    sedan->m_pass_offset = -4;
+    int completed = 0;
+    bool passing = false;
+    for (int i = 0; i < 60*60; ++i) {
+        Step(1);
+        if (passing && !sedan->IsPassing()) ++completed;
+        passing = sedan->IsPassing();
+    }
+    Check(completed >= 2, "sedan should pass the van again on the next clear straight");
+}
+
+void CrossingTraffic(Lil::Assets::Texture loop) {
+    Start(loop);
+    auto* sedan = Spawn(26,98,0,15);
+    auto* van = Spawn(26,88,4,3);
+    sedan->SetRotation(QuaternionFromAxisAngle({0,1,0}, PI));
+    van->SetRotation(QuaternionFromAxisAngle({0,1,0}, PI));
+    sedan->m_overtakes = true;
+    auto* cross = Spawn(40,62,1,0);
+    cross->SetRotation(QuaternionFromAxisAngle({0,1,0}, -PI/2));
+    Step(30);
+    Check(!sedan->IsPassing(), "occupied cross street must block a pass");
+    Lil::World().DestroyActor(cross);
+    Step(30);
+    Check(sedan->IsPassing(), "clear crossing should permit a straight pass");
+}
+
 void Oncoming(Lil::Assets::Texture map) {
     Start(map);
     auto* car = Spawn(12,18,0,5);
@@ -176,7 +225,10 @@ int main(int argc, char**) {
     Passing(straight,false,false);
     Passing(straight,true,false);
     Passing(straight,true,true);
+    PassingFromMatchedSpeed(straight);
     Oncoming(straight);
+    RepeatPass(loop);
+    CrossingTraffic(loop);
     Start(loop);
     auto* car = Spawn(40,26,0,5);
     Step(2400);
