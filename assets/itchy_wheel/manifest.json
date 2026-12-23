@@ -2,7 +2,7 @@
   "schema": "asset-pack/1",
   "name": "ItchyWheel",
   "version": "1.0.0",
-  "generated_at": "2026-12-21T13:56:19Z",
+  "generated_at": "2026-12-23T15:43:41Z",
   "format": "glb",
   "counts": {
     "models": 126,
@@ -11,6 +11,7 @@
     "overviews": 1,
     "vehicles": 11,
     "wheels": 1,
+    "emission_masks": 40,
     "particles": 13
   },
   "assembly": {
@@ -26,7 +27,7 @@
     {
       "path": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01.glb",
       "bytes": 81328,
-      "sha256": "a39c079cc7ae4fd7504dbe53369c0c8dc6bbdff218611bc93b9715cf2d489844",
+      "sha256": "d065a4d066cd485a91fc242d3a7e46d1ee4ec1febffca7c046b4053480dfc4bf",
       "id": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01",
       "name": "Police_sedan_01",
       "cover": "Cars/EmergencyCars/Police_sedan_01/cover.png",
@@ -94,15 +95,103 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Brake": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/Brake.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            3
+          ]
+        },
+        "Front": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/Front.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            3
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/TurnLeft.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            3
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/TurnRight.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            3
+          ]
+        },
+        "SirenBlue": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/SirenBlue.png",
+          "texture": "T_Sirene.png",
+          "materials": [
+            5
+          ]
+        },
+        "SirenRed": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/SirenRed.png",
+          "texture": "T_Sirene.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
       "path": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01_base.glb",
       "bytes": 56620,
-      "sha256": "ddb2849073ec3326d3c669a173c5afe37a7581c743e5606605be603aee0194bc",
+      "sha256": "a194cc02dd43ffd198c82676df6bad6c595cfa01f0d3a3dd486d905b50d9dce5",
       "id": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01_base",
       "name": "Police_sedan_01_base",
-      "cover": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01_base.png"
+      "cover": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01_base.png",
+      "emission": {
+        "Brake": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/Brake.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "Front": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/Front.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/TurnLeft.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/TurnRight.png",
+          "texture": "T_Police_sedan_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "SirenBlue": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/SirenBlue.png",
+          "texture": "T_Sirene.png",
+          "materials": [
+            4
+          ]
+        },
+        "SirenRed": {
+          "path": "Cars/EmergencyCars/Police_sedan_01/Emission/SirenRed.png",
+          "texture": "T_Sirene.png",
+          "materials": [
+            4
+          ]
+        }
+      }
     },
     {
       "path": "Cars/FreightCars/CarCarrierTrailer_01/CarCarrierTrailer_01.glb",
@@ -443,6 +532,36 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Brake": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/Brake.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "Front": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/Front.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/TurnLeft.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/TurnRight.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        }
       }
     },
     {
@@ -451,7 +570,37 @@
       "sha256": "976cb296025ab5c5445a91ff83c874e6e9ef504e4ecbde7a01fd7beb0440af6b",
       "id": "Cars/FreightCars/Lorry_01/Lorry_01_base",
       "name": "Lorry_01_base",
-      "cover": "Cars/FreightCars/Lorry_01/Lorry_01_base.png"
+      "cover": "Cars/FreightCars/Lorry_01/Lorry_01_base.png",
+      "emission": {
+        "Brake": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/Brake.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "Front": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/Front.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/TurnLeft.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/FreightCars/Lorry_01/Emission/TurnRight.png",
+          "texture": "T_Lorry_01.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Cars/FreightCars/Truck_01/Truck_01.glb",
@@ -524,6 +673,36 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Brake": {
+          "path": "Cars/FreightCars/Truck_01/Emission/Brake.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "Front": {
+          "path": "Cars/FreightCars/Truck_01/Emission/Front.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/FreightCars/Truck_01/Emission/TurnLeft.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/FreightCars/Truck_01/Emission/TurnRight.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        }
       }
     },
     {
@@ -532,7 +711,37 @@
       "sha256": "20da8e06c65f41ee851f2dfe07d482c4740a542ffd780f9daf56d3d68367a897",
       "id": "Cars/FreightCars/Truck_01/Truck_01_base",
       "name": "Truck_01_base",
-      "cover": "Cars/FreightCars/Truck_01/Truck_01_base.png"
+      "cover": "Cars/FreightCars/Truck_01/Truck_01_base.png",
+      "emission": {
+        "Brake": {
+          "path": "Cars/FreightCars/Truck_01/Emission/Brake.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "Front": {
+          "path": "Cars/FreightCars/Truck_01/Emission/Front.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/FreightCars/Truck_01/Emission/TurnLeft.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/FreightCars/Truck_01/Emission/TurnRight.png",
+          "texture": "T_Truck_01.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Cars/FreightCars/Wreckler_01/Wreckler_01.glb",
@@ -716,6 +925,36 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Neon": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Neon.png",
+          "texture": "T_Neon_drift_01.png",
+          "materials": [
+            3
+          ]
+        },
+        "Brake": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Brake.png",
+          "texture": "T_Neon_drift_01.png",
+          "materials": [
+            3
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Front.png",
+          "texture": "T_Neon_drift_01.png",
+          "materials": [
+            3
+          ]
+        },
+        "Spoiler": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Spoiler.png",
+          "texture": "T_Spoiler.png",
+          "materials": [
+            0
+          ]
+        }
       }
     },
     {
@@ -724,7 +963,37 @@
       "sha256": "08db5f8b844991f6cc371ba21d20d544836399d4e77aa11b10bfd1b0d9d0b383",
       "id": "Cars/PassengerCars/Neon_drift_01/Neon_drift_01_base",
       "name": "Neon_drift_01_base",
-      "cover": "Cars/PassengerCars/Neon_drift_01/Neon_drift_01_base.png"
+      "cover": "Cars/PassengerCars/Neon_drift_01/Neon_drift_01_base.png",
+      "emission": {
+        "Neon": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Neon.png",
+          "texture": "T_Neon_drift_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "Brake": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Brake.png",
+          "texture": "T_Neon_drift_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Front.png",
+          "texture": "T_Neon_drift_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "Spoiler": {
+          "path": "Cars/PassengerCars/Neon_drift_01/Emission/Spoiler.png",
+          "texture": "T_Spoiler.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Cars/PassengerCars/Sedan_01/Sedan_01.glb",
@@ -797,6 +1066,36 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Brake": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/Brake.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/Front.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/TurnLeft.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/TurnRight.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -805,7 +1104,37 @@
       "sha256": "21d015debb00724d423dcfa93b8e5bc14bc835b88694a3bbe0634d92dced606f",
       "id": "Cars/PassengerCars/Sedan_01/Sedan_01_base",
       "name": "Sedan_01_base",
-      "cover": "Cars/PassengerCars/Sedan_01/Sedan_01_base.png"
+      "cover": "Cars/PassengerCars/Sedan_01/Sedan_01_base.png",
+      "emission": {
+        "Brake": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/Brake.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            1
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/Front.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            1
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/TurnLeft.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            1
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/PassengerCars/Sedan_01/Emission/TurnRight.png",
+          "texture": "T_Sedan_01.png",
+          "materials": [
+            1
+          ]
+        }
+      }
     },
     {
       "path": "Cars/PassengerCars/Sedan_02/Sedan_02.glb",
@@ -878,6 +1207,36 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Brake": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/Brake.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            4
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/Front.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            4
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/TurnLeft.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            4
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/TurnRight.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            4
+          ]
+        }
       }
     },
     {
@@ -886,7 +1245,37 @@
       "sha256": "940af838ec875dee87c3fb83ee46606f87a452adb63358ba8e830694b75381ff",
       "id": "Cars/PassengerCars/Sedan_02/Sedan_02_base",
       "name": "Sedan_02_base",
-      "cover": "Cars/PassengerCars/Sedan_02/Sedan_02_base.png"
+      "cover": "Cars/PassengerCars/Sedan_02/Sedan_02_base.png",
+      "emission": {
+        "Brake": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/Brake.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            3
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/Front.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            3
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/TurnLeft.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            3
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/PassengerCars/Sedan_02/Emission/TurnRight.png",
+          "texture": "T_Sedan_02.png",
+          "materials": [
+            3
+          ]
+        }
+      }
     },
     {
       "path": "Cars/PassengerCars/Taxi/Taxi.glb",
@@ -959,6 +1348,43 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Banner": {
+          "path": "Cars/PassengerCars/Taxi/Emission/Banner.png",
+          "texture": "T_Banner.png",
+          "materials": [
+            4
+          ]
+        },
+        "Brake": {
+          "path": "Cars/PassengerCars/Taxi/Emission/Brake.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Taxi/Emission/Front.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/PassengerCars/Taxi/Emission/TurnLeft.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            2
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/PassengerCars/Taxi/Emission/TurnRight.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -967,7 +1393,44 @@
       "sha256": "189cc7665707fef88b0a63db39920193dbc2d04a07815e31ab1ae1cd135d7420",
       "id": "Cars/PassengerCars/Taxi/Taxi_base",
       "name": "Taxi_base",
-      "cover": "Cars/PassengerCars/Taxi/Taxi_base.png"
+      "cover": "Cars/PassengerCars/Taxi/Taxi_base.png",
+      "emission": {
+        "Banner": {
+          "path": "Cars/PassengerCars/Taxi/Emission/Banner.png",
+          "texture": "T_Banner.png",
+          "materials": [
+            3
+          ]
+        },
+        "Brake": {
+          "path": "Cars/PassengerCars/Taxi/Emission/Brake.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            1
+          ]
+        },
+        "Front": {
+          "path": "Cars/PassengerCars/Taxi/Emission/Front.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            1
+          ]
+        },
+        "TurnLeft": {
+          "path": "Cars/PassengerCars/Taxi/Emission/TurnLeft.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            1
+          ]
+        },
+        "TurnRight": {
+          "path": "Cars/PassengerCars/Taxi/Emission/TurnRight.png",
+          "texture": "T_Taxi_01.png",
+          "materials": [
+            1
+          ]
+        }
+      }
     },
     {
       "path": "Cars/PassengerCars/Van_01/Van_01.glb",
@@ -1040,6 +1503,15 @@
             ]
           }
         ]
+      },
+      "emission": {
+        "Front": {
+          "path": "Cars/PassengerCars/Van_01/Emission/Front.png",
+          "texture": "T_Van_01.png",
+          "materials": [
+            0
+          ]
+        }
       }
     },
     {
@@ -1048,7 +1520,16 @@
       "sha256": "0d27902ec7e119269f2b0ef7acd8c4aa1807da1c3fff011d73a3e3c61edc15c9",
       "id": "Cars/PassengerCars/Van_01/Van_01_base",
       "name": "Van_01_base",
-      "cover": "Cars/PassengerCars/Van_01/Van_01_base.png"
+      "cover": "Cars/PassengerCars/Van_01/Van_01_base.png",
+      "emission": {
+        "Front": {
+          "path": "Cars/PassengerCars/Van_01/Emission/Front.png",
+          "texture": "T_Van_01.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/Bank_01/Bank_01.glb",
@@ -1056,7 +1537,16 @@
       "sha256": "6960cb9c1707dc0d27e2b7be6247ac544b956258264b4fe96a924ecb0f8bb7d1",
       "id": "Environment/Buildings/Bank_01/Bank_01",
       "name": "Bank_01",
-      "cover": "Environment/Buildings/Bank_01/cover.png"
+      "cover": "Environment/Buildings/Bank_01/cover.png",
+      "emission": {
+        "Bank": {
+          "path": "Environment/Buildings/Emission/Bank.png",
+          "texture": "T_Bank.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/Elements/Doorframes/Doorframe_01/Doorframe_01.glb",
@@ -1144,7 +1634,16 @@
       "sha256": "0543356298f81342080b2b06f32805d533d57e268504359bebd30e0eceaf5db9",
       "id": "Environment/Buildings/Elements/Windows/Window_03/Window_03",
       "name": "Window_03",
-      "cover": "Environment/Buildings/Elements/Windows/Window_03/cover.png"
+      "cover": "Environment/Buildings/Elements/Windows/Window_03/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/FlatsBlock_01/FlatsBlock_01.glb",
@@ -1152,7 +1651,23 @@
       "sha256": "2965fe27e047c6d500c258d41fb1ecc483be4a43d1a60be3e3a47eaf826ee7fc",
       "id": "Environment/Buildings/FlatsBlock_01/FlatsBlock_01",
       "name": "FlatsBlock_01",
-      "cover": "Environment/Buildings/FlatsBlock_01/cover.png"
+      "cover": "Environment/Buildings/FlatsBlock_01/cover.png",
+      "emission": {
+        "FireEscape": {
+          "path": "Environment/Buildings/Emission/FlatsBlock_01_FireEscape.png",
+          "texture": "T_FireEscape.png",
+          "materials": [
+            1
+          ]
+        },
+        "Windows": {
+          "path": "Environment/Buildings/Emission/FlatsBlock_01.png",
+          "texture": "T_FlatsBlock_01.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/FlatsBlock_02/FlatsBlock_02.glb",
@@ -1160,7 +1675,16 @@
       "sha256": "d403270e6e9e526ca4dbb0d263a5e03ba5cac5c1f4ee104dc0c0e57a4f51d319",
       "id": "Environment/Buildings/FlatsBlock_02/FlatsBlock_02",
       "name": "FlatsBlock_02",
-      "cover": "Environment/Buildings/FlatsBlock_02/cover.png"
+      "cover": "Environment/Buildings/FlatsBlock_02/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/FlatsBlock_01.png",
+          "texture": "T_FlatsBlock_02.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/FlatsBlock_03/FlatsBlock_03.glb",
@@ -1168,7 +1692,30 @@
       "sha256": "881f0e3098167e0585eadcecdb070907755f128fb1e1740d2d43cbd6f6a209a3",
       "id": "Environment/Buildings/FlatsBlock_03/FlatsBlock_03",
       "name": "FlatsBlock_03",
-      "cover": "Environment/Buildings/FlatsBlock_03/cover.png"
+      "cover": "Environment/Buildings/FlatsBlock_03/cover.png",
+      "emission": {
+        "Bricks": {
+          "path": "Environment/Buildings/Emission/FlatsBlock_03_Bricks.png",
+          "texture": "T_Bricks.png",
+          "materials": [
+            1
+          ]
+        },
+        "FireEscape": {
+          "path": "Environment/Buildings/Emission/FlatsBlock_03_FireEscape.png",
+          "texture": "T_FireEscape.png",
+          "materials": [
+            0
+          ]
+        },
+        "Windows": {
+          "path": "Environment/Buildings/Emission/FlatsBlock_03.png",
+          "texture": "T_FlatsBlock_03.png",
+          "materials": [
+            2
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01.glb",
@@ -1176,7 +1723,16 @@
       "sha256": "4bceebc084d2c2b2f66b822aef57a962657fc54c0ba34800c1cd0b644e3a4b6d",
       "id": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01",
       "name": "AngleFirstFloor_01",
-      "cover": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/Bricks_01_AngleFirstFloor_01.glb",
@@ -1188,18 +1744,36 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/Bricks_02_AngleFirstFloor_01.glb",
       "bytes": 271252,
-      "sha256": "be4cd2c27d4ee6b727dd25909710e0a7ac83edd8c191fdd36e6ff0d32c4aa388",
+      "sha256": "dbe20c50602a1b459381d7be9f318cde75c19c7a9feb74878100a01c0659f3ac",
       "id": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/Bricks_02_AngleFirstFloor_01",
       "name": "Bricks_02_AngleFirstFloor_01",
       "cover": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/Bricks_02_AngleFirstFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
@@ -1212,6 +1786,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
@@ -1224,6 +1807,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
@@ -1236,18 +1828,36 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/StoneBricks_01_AngleFirstFloor_01.glb",
       "bytes": 271232,
-      "sha256": "1891addbbec075d42ea2aae8f7b4df91d72d1f012d9be39a75fdf0ea29ec15c6",
+      "sha256": "d412453ecf13da7a2e11cc93d4d0ebda1a6042a40fd1b5f46f42a3b96683d61c",
       "id": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/StoneBricks_01_AngleFirstFloor_01",
       "name": "StoneBricks_01_AngleFirstFloor_01",
       "cover": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/StoneBricks_01_AngleFirstFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/AngleFirstFloor_01.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
@@ -1256,7 +1866,16 @@
       "sha256": "b9783db46e42e1f09bfd9d8774dbef4a27b21b9d92604b8670e49fec77382463",
       "id": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/AngleMiddleFloor_01",
       "name": "AngleMiddleFloor_01",
-      "cover": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            3
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/variants/Bricks_01_AngleMiddleFloor_01.glb",
@@ -1268,6 +1887,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/AngleMiddleFloor_01.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            3
+          ]
+        }
       }
     },
     {
@@ -1280,6 +1908,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/AngleMiddleFloor_01.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            3
+          ]
+        }
       }
     },
     {
@@ -1292,6 +1929,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/AngleMiddleFloor_01.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            3
+          ]
+        }
       }
     },
     {
@@ -1304,6 +1950,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/AngleMiddleFloor_01.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            3
+          ]
+        }
       }
     },
     {
@@ -1316,6 +1971,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/AngleMiddleFloor_01.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            3
+          ]
+        }
       }
     },
     {
@@ -1328,6 +1992,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Angle/MiddleFloor/AngleMiddleFloor_01/AngleMiddleFloor_01.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            3
+          ]
+        }
       }
     },
     {
@@ -1341,10 +2014,19 @@
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
       "bytes": 175728,
-      "sha256": "c0c726ac8b5bd0fa6bf167e6124beeeb7852b3fa4bb4798ce70c47f35ad0153e",
+      "sha256": "c4affca54b2cfa37122aa2ddae880d9f4a412643190d26a6e84ef963c112f90f",
       "id": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01",
       "name": "AngleInvertFirstFloor_01",
-      "cover": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            6
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/variants/Bricks_01_AngleInvertFirstFloor_01.glb",
@@ -1356,6 +2038,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            6
+          ]
+        }
       }
     },
     {
@@ -1368,6 +2059,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            6
+          ]
+        }
       }
     },
     {
@@ -1380,6 +2080,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            6
+          ]
+        }
       }
     },
     {
@@ -1392,6 +2101,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            6
+          ]
+        }
       }
     },
     {
@@ -1404,6 +2122,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            6
+          ]
+        }
       }
     },
     {
@@ -1416,26 +2143,53 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            6
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
       "bytes": 183680,
-      "sha256": "d2041509e159e253ce9635c6d32db84e6b2eeeacf96ef5a31d4c5e9eb565f3d0",
+      "sha256": "2bec7060f2943c0d93882bda14243f17d7629eb3ef67ca824c3e45e7b52bd22e",
       "id": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01",
       "name": "AngleInvertMiddleFloor_01",
-      "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/Bricks_01_AngleInvertMiddleFloor_01.glb",
       "bytes": 183680,
-      "sha256": "2bec7060f2943c0d93882bda14243f17d7629eb3ef67ca824c3e45e7b52bd22e",
+      "sha256": "d2041509e159e253ce9635c6d32db84e6b2eeeacf96ef5a31d4c5e9eb565f3d0",
       "id": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/Bricks_01_AngleInvertMiddleFloor_01",
       "name": "Bricks_01_AngleInvertMiddleFloor_01",
       "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/cover.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1448,6 +2202,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1460,18 +2223,36 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/Bricks_04_AngleInvertMiddleFloor_01.glb",
       "bytes": 183680,
-      "sha256": "48a1af0c6a193527d7798e2e3c56f857553aace624d7ffdfa694705968587629",
+      "sha256": "28208e3f05e88f005a708102050a4373d8e6666d16801699caafe7f1633e2a5b",
       "id": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/Bricks_04_AngleInvertMiddleFloor_01",
       "name": "Bricks_04_AngleInvertMiddleFloor_01",
       "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/Bricks_04_AngleInvertMiddleFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1484,18 +2265,36 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/StoneBricks_01_AngleInvertMiddleFloor_01.glb",
       "bytes": 183652,
-      "sha256": "6733f1635a105e797912d08a7b8ccc04006e14914e3985f520b4c8c568341917",
+      "sha256": "40bff2f5d558db69d4fd4737af49649fc71204ab7f9115c9375aaa6928617a3e",
       "id": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/StoneBricks_01_AngleInvertMiddleFloor_01",
       "name": "StoneBricks_01_AngleInvertMiddleFloor_01",
       "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/StoneBricks_01_AngleInvertMiddleFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1504,7 +2303,16 @@
       "sha256": "d6f75e71f85ced3ed772f5b2f2d6ad57a2c52e61df872de800a58f530a8e2f43",
       "id": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/AngleInvertMiddleFloor_02",
       "name": "AngleInvertMiddleFloor_02",
-      "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/variants/Bricks_01_AngleInvertMiddleFloor_02.glb",
@@ -1516,18 +2324,36 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/AngleInvertMiddleFloor_02.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/variants/Bricks_02_AngleInvertMiddleFloor_02.glb",
       "bytes": 197556,
-      "sha256": "0a45c083a3a04478dd0adfe2cdae66467d3974f2a91f2348bb3d8d21dd4e58ec",
+      "sha256": "d063f6821285b6fa810961adba092cf6050f7b55c928f0f0ac03e7b1da5bee0b",
       "id": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/variants/Bricks_02_AngleInvertMiddleFloor_02",
       "name": "Bricks_02_AngleInvertMiddleFloor_02",
       "cover": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/variants/Bricks_02_AngleInvertMiddleFloor_02.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/AngleInvertMiddleFloor_02.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1540,6 +2366,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/AngleInvertMiddleFloor_02.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1552,6 +2387,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/AngleInvertMiddleFloor_02.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1564,6 +2408,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/AngleInvertMiddleFloor_02.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1576,6 +2429,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/AngleInvertMiddleFloor_02.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            2
+          ]
+        }
       }
     },
     {
@@ -1592,7 +2454,16 @@
       "sha256": "44a12933e7f13e1e0c57cbf6cb47ef8c089fcb49d0ffc80d7df4b9bf02bcc5aa",
       "id": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/FirstFloor_01",
       "name": "FirstFloor_01",
-      "cover": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_01_FirstFloor_01.glb",
@@ -1604,6 +2475,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/FirstFloor_01.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
@@ -1616,54 +2496,99 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/FirstFloor_01.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_03_FirstFloor_01.glb",
       "bytes": 112008,
-      "sha256": "a9a4290b4f24288251bf6eb2c9060f71de762cb7aaf0292521c9916e85fe5d6d",
+      "sha256": "a54b26773d142a4ecd83d20a98d11d8fe5714082dbf61d8162d14fe08113d09b",
       "id": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_03_FirstFloor_01",
       "name": "Bricks_03_FirstFloor_01",
       "cover": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_03_FirstFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/FirstFloor_01.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_04_FirstFloor_01.glb",
       "bytes": 112008,
-      "sha256": "cfdd6f69c9b4d611546879db30c8d419b62e834ddfe16301619aca85b8f2c076",
+      "sha256": "8397968671ff740994c86634c41e9a799c5fb0749fc0cd574ec5f4ea3fe3ebd1",
       "id": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_04_FirstFloor_01",
       "name": "Bricks_04_FirstFloor_01",
       "cover": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_04_FirstFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/FirstFloor_01.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_05_FirstFloor_01.glb",
       "bytes": 112000,
-      "sha256": "927c339ea9e63f2bd5e178d62293720474ca30d511f385fa5663848da09ee6bb",
+      "sha256": "88cc0373855080cdc719f5f7dd66b4a45ab9e27a7e3e827a8fa4f42aec6cbe70",
       "id": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_05_FirstFloor_01",
       "name": "Bricks_05_FirstFloor_01",
       "cover": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_05_FirstFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/FirstFloor_01.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/StoneBricks_01_FirstFloor_01.glb",
       "bytes": 111980,
-      "sha256": "6373c0591056b2c2c1f478b0a7746004fd88122f69f0f8a84248758404058502",
+      "sha256": "1ce50ee3cdcce788efcb0a9f08e1665b7f84c3b016070d6f98f83ea7e07bd174",
       "id": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/StoneBricks_01_FirstFloor_01",
       "name": "StoneBricks_01_FirstFloor_01",
       "cover": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/StoneBricks_01_FirstFloor_01.png",
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/FirstFloor_01.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            5
+          ]
+        }
       }
     },
     {
@@ -1672,7 +2597,16 @@
       "sha256": "5f706f965787f1854f4bb0b40b6aab2fc3ee88394279cd929da072feedef2d3f",
       "id": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/Middle_01",
       "name": "Middle_01",
-      "cover": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/variants/Bricks_01_Middle_01.glb",
@@ -1684,6 +2618,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/Middle_01.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1696,6 +2639,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/Middle_01.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1708,6 +2660,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/Middle_01.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1720,6 +2681,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/Middle_01.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1732,6 +2702,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/Middle_01.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1744,6 +2723,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_01/Middle_01.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1752,7 +2740,16 @@
       "sha256": "f91b3904afe5521d80dee3a5fa8904066f4da73f92bf8ddaaf6517f0064d94d4",
       "id": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/MiddleFloor_02",
       "name": "MiddleFloor_02",
-      "cover": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/cover.png"
+      "cover": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/cover.png",
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
+      }
     },
     {
       "path": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/variants/Bricks_01_MiddleFloor_02.glb",
@@ -1764,6 +2761,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/MiddleFloor_02.glb",
         "color": "bricks_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1776,6 +2782,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/MiddleFloor_02.glb",
         "color": "bricks_02"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1788,6 +2803,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/MiddleFloor_02.glb",
         "color": "bricks_03"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1800,6 +2824,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/MiddleFloor_02.glb",
         "color": "bricks_04"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1812,6 +2845,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/MiddleFloor_02.glb",
         "color": "bricks_05"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -1824,6 +2866,15 @@
       "variant": {
         "base": "Environment/Buildings/GenericFlats/Straight/Middle/MiddleFloor_02/MiddleFloor_02.glb",
         "color": "stone_01"
+      },
+      "emission": {
+        "Windows": {
+          "path": "Environment/Buildings/Emission/Window_03.png",
+          "texture": "T_Window_03.png",
+          "materials": [
+            1
+          ]
+        }
       }
     },
     {
@@ -2048,7 +3099,16 @@
       "sha256": "e8f875474281093ba16377a0d34308118360d63b49b7afe7a8bb871449724c19",
       "id": "Items/Rocket_01/Rocket_01",
       "name": "Rocket_01",
-      "cover": "Items/Rocket_01/cover.png"
+      "cover": "Items/Rocket_01/cover.png",
+      "emission": {
+        "Rocket_01": {
+          "path": "Items/Rocket_01/Emission/Rocket_01.png",
+          "texture": "T_Rocket_01.png",
+          "materials": [
+            0
+          ]
+        }
+      }
     },
     {
       "path": "Wheels/Wheel.glb",
@@ -2063,7 +3123,7 @@
     {
       "path": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01.glb",
       "bytes": 81328,
-      "sha256": "a39c079cc7ae4fd7504dbe53369c0c8dc6bbdff218611bc93b9715cf2d489844",
+      "sha256": "d065a4d066cd485a91fc242d3a7e46d1ee4ec1febffca7c046b4053480dfc4bf",
       "role": "model"
     },
     {
@@ -2075,7 +3135,7 @@
     {
       "path": "Cars/EmergencyCars/Police_sedan_01/Police_sedan_01_base.glb",
       "bytes": 56620,
-      "sha256": "ddb2849073ec3326d3c669a173c5afe37a7581c743e5606605be603aee0194bc",
+      "sha256": "a194cc02dd43ffd198c82676df6bad6c595cfa01f0d3a3dd486d905b50d9dce5",
       "role": "model"
     },
     {
@@ -2555,7 +3615,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/Bricks_02_AngleFirstFloor_01.glb",
       "bytes": 271252,
-      "sha256": "be4cd2c27d4ee6b727dd25909710e0a7ac83edd8c191fdd36e6ff0d32c4aa388",
+      "sha256": "dbe20c50602a1b459381d7be9f318cde75c19c7a9feb74878100a01c0659f3ac",
       "role": "model"
     },
     {
@@ -2603,7 +3663,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/Angle/FirstFloor/FirstFloor_01/variants/StoneBricks_01_AngleFirstFloor_01.glb",
       "bytes": 271232,
-      "sha256": "1891addbbec075d42ea2aae8f7b4df91d72d1f012d9be39a75fdf0ea29ec15c6",
+      "sha256": "d412453ecf13da7a2e11cc93d4d0ebda1a6042a40fd1b5f46f42a3b96683d61c",
       "role": "model"
     },
     {
@@ -2711,7 +3771,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/FirstFloor/FirstFloor_01/AngleInvertFirstFloor_01.glb",
       "bytes": 175728,
-      "sha256": "c0c726ac8b5bd0fa6bf167e6124beeeb7852b3fa4bb4798ce70c47f35ad0153e",
+      "sha256": "c4affca54b2cfa37122aa2ddae880d9f4a412643190d26a6e84ef963c112f90f",
       "role": "model"
     },
     {
@@ -2795,7 +3855,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/AngleInvertMiddleFloor_01.glb",
       "bytes": 183680,
-      "sha256": "d2041509e159e253ce9635c6d32db84e6b2eeeacf96ef5a31d4c5e9eb565f3d0",
+      "sha256": "2bec7060f2943c0d93882bda14243f17d7629eb3ef67ca824c3e45e7b52bd22e",
       "role": "model"
     },
     {
@@ -2807,7 +3867,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/Bricks_01_AngleInvertMiddleFloor_01.glb",
       "bytes": 183680,
-      "sha256": "2bec7060f2943c0d93882bda14243f17d7629eb3ef67ca824c3e45e7b52bd22e",
+      "sha256": "d2041509e159e253ce9635c6d32db84e6b2eeeacf96ef5a31d4c5e9eb565f3d0",
       "role": "model"
     },
     {
@@ -2843,7 +3903,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/Bricks_04_AngleInvertMiddleFloor_01.glb",
       "bytes": 183680,
-      "sha256": "48a1af0c6a193527d7798e2e3c56f857553aace624d7ffdfa694705968587629",
+      "sha256": "28208e3f05e88f005a708102050a4373d8e6666d16801699caafe7f1633e2a5b",
       "role": "model"
     },
     {
@@ -2867,7 +3927,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_01/variants/StoneBricks_01_AngleInvertMiddleFloor_01.glb",
       "bytes": 183652,
-      "sha256": "6733f1635a105e797912d08a7b8ccc04006e14914e3985f520b4c8c568341917",
+      "sha256": "40bff2f5d558db69d4fd4737af49649fc71204ab7f9115c9375aaa6928617a3e",
       "role": "model"
     },
     {
@@ -2903,7 +3963,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/AngleInvert/MiddleFloor/MiddleFloor_02/variants/Bricks_02_AngleInvertMiddleFloor_02.glb",
       "bytes": 197556,
-      "sha256": "0a45c083a3a04478dd0adfe2cdae66467d3974f2a91f2348bb3d8d21dd4e58ec",
+      "sha256": "d063f6821285b6fa810961adba092cf6050f7b55c928f0f0ac03e7b1da5bee0b",
       "role": "model"
     },
     {
@@ -3011,7 +4071,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_03_FirstFloor_01.glb",
       "bytes": 112008,
-      "sha256": "a9a4290b4f24288251bf6eb2c9060f71de762cb7aaf0292521c9916e85fe5d6d",
+      "sha256": "a54b26773d142a4ecd83d20a98d11d8fe5714082dbf61d8162d14fe08113d09b",
       "role": "model"
     },
     {
@@ -3023,7 +4083,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_04_FirstFloor_01.glb",
       "bytes": 112008,
-      "sha256": "cfdd6f69c9b4d611546879db30c8d419b62e834ddfe16301619aca85b8f2c076",
+      "sha256": "8397968671ff740994c86634c41e9a799c5fb0749fc0cd574ec5f4ea3fe3ebd1",
       "role": "model"
     },
     {
@@ -3035,7 +4095,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/Bricks_05_FirstFloor_01.glb",
       "bytes": 112000,
-      "sha256": "927c339ea9e63f2bd5e178d62293720474ca30d511f385fa5663848da09ee6bb",
+      "sha256": "88cc0373855080cdc719f5f7dd66b4a45ab9e27a7e3e827a8fa4f42aec6cbe70",
       "role": "model"
     },
     {
@@ -3047,7 +4107,7 @@
     {
       "path": "Environment/Buildings/GenericFlats/Straight/First/FirstFloor_01/variants/StoneBricks_01_FirstFloor_01.glb",
       "bytes": 111980,
-      "sha256": "6373c0591056b2c2c1f478b0a7746004fd88122f69f0f8a84248758404058502",
+      "sha256": "1ce50ee3cdcce788efcb0a9f08e1665b7f84c3b016070d6f98f83ea7e07bd174",
       "role": "model"
     },
     {
@@ -3571,6 +4631,246 @@
       "bytes": 19702,
       "sha256": "7440b36dba0647f45a74c4b87f7a7fa725b1aeef1c1da20325bfcf8a9cc50a95",
       "role": "cover"
+    },
+    {
+      "path": "Cars/EmergencyCars/Police_sedan_01/Emission/Brake.png",
+      "bytes": 150,
+      "sha256": "cfaa9f2f75bee5400d6c37143a3917c29c714d6e06a452790ead8fdb2bd1ca5b",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/EmergencyCars/Police_sedan_01/Emission/Front.png",
+      "bytes": 152,
+      "sha256": "853ae409a88ef875ba80b1d3c409105dfd6d3db44c5662907e9b52066c3fce86",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/EmergencyCars/Police_sedan_01/Emission/TurnLeft.png",
+      "bytes": 651,
+      "sha256": "6446d43e7a0f8e7e777d49bc49eccc66c71549763a1eb654699675337865e3cc",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/EmergencyCars/Police_sedan_01/Emission/TurnRight.png",
+      "bytes": 207,
+      "sha256": "1bd549332a17cac4975cdec9f6ca8ea21ac9c87cd7294ea381bfcd48e5ace919",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/EmergencyCars/Police_sedan_01/Emission/SirenBlue.png",
+      "bytes": 122,
+      "sha256": "b8278e9181da7305c5fc6a0cc2b17f9bc434c046325fa96d21528fbd1a322ae9",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/EmergencyCars/Police_sedan_01/Emission/SirenRed.png",
+      "bytes": 122,
+      "sha256": "8857b78e8d262955729490ec13f54e4677bc11d9b6d72aff3935d14f548a92cc",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Lorry_01/Emission/Brake.png",
+      "bytes": 65966,
+      "sha256": "50cc1ba6d1b270affca0e0f030d74331c5f00d9669ba2e8cccc36cf8c96b7977",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Lorry_01/Emission/Front.png",
+      "bytes": 65966,
+      "sha256": "ff76ed802aba34dcc6e88082be6935b131dbe8656030d589a5901ebf29de1385",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Lorry_01/Emission/TurnLeft.png",
+      "bytes": 65966,
+      "sha256": "6bd4b9aa6aeff01024cfd5ed56aff176bb123edb36656f88969fc352aee1d273",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Lorry_01/Emission/TurnRight.png",
+      "bytes": 65966,
+      "sha256": "39e60806fc0077e161702d8818a043c0986c0eb8c8b7c90d3fc3634bd4e0ab3c",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Truck_01/Emission/Brake.png",
+      "bytes": 65838,
+      "sha256": "6720d140b576e1091f0b47d2151d22b01b6d90d921409568d4357b0c4c4b1e27",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Truck_01/Emission/Front.png",
+      "bytes": 65838,
+      "sha256": "b256978300c462ccf8830422fe1afede8e0c7cbd8f29607b3e44bf308d867dc6",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Truck_01/Emission/TurnLeft.png",
+      "bytes": 16604,
+      "sha256": "17e3953ce038ba98669ac0cc56313444db827332e2749cb6b8816f97ecd6c077",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/FreightCars/Truck_01/Emission/TurnRight.png",
+      "bytes": 65838,
+      "sha256": "6edb514f6c55f728c46392eb7a3e494bb099577fc772629623f6e50af61705fc",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Neon_drift_01/Emission/Neon.png",
+      "bytes": 316,
+      "sha256": "299af0fa019e3aecc78d92ec178dd46d8b1529ef3c348f494a684ad11679cb4e",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Neon_drift_01/Emission/Brake.png",
+      "bytes": 191,
+      "sha256": "cc33cdc2453b42df991d5c7c2843302ca79640890968b9935b96937ad2176c02",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Neon_drift_01/Emission/Front.png",
+      "bytes": 136,
+      "sha256": "162ee1883918e965e4cdade37117974be954ef28fa578eb2f1f1cb22d2fd9bc7",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Neon_drift_01/Emission/Spoiler.png",
+      "bytes": 4228,
+      "sha256": "b389b8415b857df98655aad611bb9f1842a9c87ce6e9e57dcff346b6dad5bde0",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_01/Emission/Brake.png",
+      "bytes": 12736,
+      "sha256": "01562487db3d7cfad491712c65b38631300c34d271ed3ac0dc45d0a5f2253dee",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_01/Emission/Front.png",
+      "bytes": 12736,
+      "sha256": "fd82cd489422f919bcee361b8c19ba72f4fec26b32622b672f9a802e7518a4a0",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_01/Emission/TurnLeft.png",
+      "bytes": 12736,
+      "sha256": "517bd6d745cbfdc8488f932254e8b0f3785402f1254435098efead47bf5445f0",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_01/Emission/TurnRight.png",
+      "bytes": 12736,
+      "sha256": "79fede698ba725419a581e9292d32ce5df4003430615ae38bda476afbd7a49f8",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_02/Emission/Brake.png",
+      "bytes": 12736,
+      "sha256": "01562487db3d7cfad491712c65b38631300c34d271ed3ac0dc45d0a5f2253dee",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_02/Emission/Front.png",
+      "bytes": 12736,
+      "sha256": "fd82cd489422f919bcee361b8c19ba72f4fec26b32622b672f9a802e7518a4a0",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_02/Emission/TurnLeft.png",
+      "bytes": 12736,
+      "sha256": "517bd6d745cbfdc8488f932254e8b0f3785402f1254435098efead47bf5445f0",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Sedan_02/Emission/TurnRight.png",
+      "bytes": 12736,
+      "sha256": "79fede698ba725419a581e9292d32ce5df4003430615ae38bda476afbd7a49f8",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Taxi/Emission/Banner.png",
+      "bytes": 1124,
+      "sha256": "10eab38fc019f83a56dc099613f7614fd9e197c489f42e186c541785aaebfdca",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Taxi/Emission/Brake.png",
+      "bytes": 136,
+      "sha256": "23e617cdd52a6f8ee9d6c77047214016ed245e52799f2b90df8ae60439f36543",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Taxi/Emission/Front.png",
+      "bytes": 164,
+      "sha256": "ed5ebb2fcf47b065e651133fe417f2ce2569a2a06a22d1f732f780c158f2cbcc",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Taxi/Emission/TurnLeft.png",
+      "bytes": 172,
+      "sha256": "404781f87a667b4322528f2e4934f31b2f9d06bfd7c5327cc3e78ab0e726cd5e",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Taxi/Emission/TurnRight.png",
+      "bytes": 157,
+      "sha256": "c6e2edd1f421e6004ba2f51e0ef53bc864cec8056c7c7bb53e06a8663d87efe6",
+      "role": "emission"
+    },
+    {
+      "path": "Cars/PassengerCars/Van_01/Emission/Front.png",
+      "bytes": 16604,
+      "sha256": "180c94181c7278e1021b928206772fdf95afae55357c84d6dc9c8fe45fa9d9fe",
+      "role": "emission"
+    },
+    {
+      "path": "Environment/Buildings/Emission/Bank.png",
+      "bytes": 9927,
+      "sha256": "45a56409c5cb4a1c6663de436d73d588328092c54103c85a51bac95e017562c3",
+      "role": "emission"
+    },
+    {
+      "path": "Environment/Buildings/Emission/Window_03.png",
+      "bytes": 132,
+      "sha256": "6a9718a3f74757edb3eb1f46d961c7d3ab3a7e63a682000e44db21b08e52d93d",
+      "role": "emission"
+    },
+    {
+      "path": "Environment/Buildings/Emission/FlatsBlock_01_FireEscape.png",
+      "bytes": 1036,
+      "sha256": "aaca3f577050e1c8bd013b32fe331055649c427e342c8e4838f2f4e969ca9fa1",
+      "role": "emission"
+    },
+    {
+      "path": "Environment/Buildings/Emission/FlatsBlock_01.png",
+      "bytes": 10237,
+      "sha256": "9a9adae227596c47d39ba634af69f76ccf93d72e548a6f0da06b1ea870c10af5",
+      "role": "emission"
+    },
+    {
+      "path": "Environment/Buildings/Emission/FlatsBlock_03_Bricks.png",
+      "bytes": 673,
+      "sha256": "505446db5c59db6ca2f192d9f1b6c2f36116a1e668c883a25ee6522c8847c621",
+      "role": "emission"
+    },
+    {
+      "path": "Environment/Buildings/Emission/FlatsBlock_03_FireEscape.png",
+      "bytes": 981,
+      "sha256": "93a6c459bda03c878480b226888b946479c2a45af643ceb1f3e49cdbfc37aa79",
+      "role": "emission"
+    },
+    {
+      "path": "Environment/Buildings/Emission/FlatsBlock_03.png",
+      "bytes": 10186,
+      "sha256": "c5816a035210709f9283d817e93d43f48fd18a6ebc9a25e0d099b7a8719996ad",
+      "role": "emission"
+    },
+    {
+      "path": "Items/Rocket_01/Emission/Rocket_01.png",
+      "bytes": 4402,
+      "sha256": "fa4da91856c6876c2fcaf32e447f293365531ab68c18f8a9ec460ab428aef76a",
+      "role": "emission"
     },
     {
       "path": "Particles/CarDriftMark/CarDriftMark.png",
