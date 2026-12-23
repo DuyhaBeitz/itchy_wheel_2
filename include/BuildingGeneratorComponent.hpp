@@ -16,7 +16,7 @@ inline constexpr EnumAttribute BuildingShapes{
 };
 inline constexpr EnumAttribute BuildingColors{
     {"bricks_01", 0}, {"bricks_02", 1}, {"bricks_03", 2},
-    {"bricks_04", 3}, {"bricks_05", 4}, {"stone_01", 5}
+    {"bricks_04", 3}, {"bricks_05", 4}
 };
 
 class BuildingGeneratorComponent : public Component {

@@ -26,6 +26,7 @@ int main() {
 
     while (!WindowShouldClose()) {
         Lil::Editor::Get().Update(GetFrameTime(), dt);
+        CityBuilder::ProcessPopulationRequests();
         BeginDrawing();
         Lil::Editor::Get().Draw();
         EndDrawing();

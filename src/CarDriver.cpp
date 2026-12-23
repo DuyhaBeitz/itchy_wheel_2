@@ -40,7 +40,7 @@ void Car::SimulationUpdate(float dt) {
         const auto center = Vector3Add(position, Vector3Scale(forward, m_center));
         const float speed = bodies.GetLinearVelocity(m_body_id).Length();
         city->RegisterCar({GetID(), center, forward, m_halfLength, m_halfWidth, speed,
-                           m_autopilot ? std::max(0.f, m_cruise_speed) : speed});
+                           m_autopilot ? std::max(0.f, m_cruise_speed) : speed, m_passing});
         if (m_autopilot) Drive(*city, position, forward, speed, dt);
     } else if (m_autopilot) {
         mRight = mForward = 0;
@@ -84,18 +84,25 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
                                 (end - start)*0.5f, probe, GetID());
     };
 
+    // A car being passed holds its lane and leaves room for the merge.
+    const auto* alongside = box(passingLane, -m_halfLength-gap, nose+gap);
+    const bool yielding = alongside && alongside->passing == GetID();
     if (IsPassing()) {
         const auto* target = city.GetCar(m_passing);
         const float behind = target ? Vector3DotProduct(Vector3Subtract(position, target->position), lane.tangent) : 0;
-        if (!target || !m_overtakes || behind > target->halfLength + m_halfLength + gap) {
+        // The opposite lane can fill after commitment, particularly from
+        // side streets. Drop back while we can still return behind the lead.
+        const auto* incoming = box(passingLane, 0, std::max(scan, speed * 3 + 12));
+        const bool conflict = incoming && Vector3DotProduct(incoming->forward, lane.tangent) < -0.5f;
+        if (!target || !m_overtakes || conflict || behind > target->halfLength + m_halfLength + gap) {
             if (!box(lane.point, -m_halfLength-gap, nose+gap)) m_passing = {};
         }
-    } else if (m_overtakes && m_offset == 0 && city.IsStraight(position)) {
+    } else if (!yielding && m_overtakes && m_offset == 0 && city.IsStraight(position)) {
         // Look farther ahead at speed so the lane change starts before braking.
         const float front = nose + std::max(scan, std::max(speed, m_cruise_speed) * 1.65f);
         const auto* lead = box(lane.point, 0, front);
         auto canPass = [&]() {
-            if (!lead) return false;
+            if (!lead || !lead->passing.is_nil()) return false;
             const float separation = Vector3DotProduct(Vector3Subtract(lead->position, position), lane.tangent);
             if (separation <= 0) return false;
             // Following can equalize measured speeds. Compare unconstrained
@@ -134,7 +141,13 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
                 }
                 if (!straight) break;
             }
-            return straight && !box(passingLane, front, 2*room + scan);
+            if (!straight) return false;
+            // Reject a boxed-in lead. Reserve space for our whole car and
+            // both gaps ahead of it, including its travel during the pass.
+            const float tail = separation + lead->halfLength + 0.5f;
+            if (box(lane.point, tail, tail + 2*(m_halfLength + gap) + lead->speed * seconds))
+                return false;
+            return !box(passingLane, front, 2*room + scan);
         };
         if (canPass()) m_passing = lead->id;
     }
@@ -146,12 +159,14 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
 
     // Walk the lane in short steps, so probes follow a bend instead of cutting
     // across the sidewalk. Slow down before a turn or the end of the road.
-    float desired = std::max(0.f, m_cruise_speed);
+    float desired = city.JunctionSpeed(GetID(), lane, nose, 2*m_halfLength, speed,
+                                       std::max(0.f, m_cruise_speed));
+    if (yielding) desired *= 0.65f;
     // At 15 m/s a short aim distance makes the car countersteer too late.
     const float lookahead = std::clamp(1.4f + speed*0.40f, 1.8f, 7.5f);
     auto aim = lane.point;
     auto sample = lane;
-    for (float d = 0.5f; d <= nose + scan; d += 0.5f) {
+    for (float d = 0.5f; d <= nose + std::max(scan, speed * 1.5f + 6); d += 0.5f) {
         const auto next = Vector3Add(sample.point, Vector3Scale(sample.tangent, 0.5f));
         sample = city.GetLaneAt(next, side, m_offset, sample.tangent);
         if (!sample.valid || Vector3DotProduct(sample.tangent, lane.tangent) < -0.1f) {
@@ -168,6 +183,12 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
         // if we are closing too quickly to clear the lead car.
         if (IsPassing() && other->id == m_passing &&
             d - nose > std::max(0.f, speed - other->speed) * 0.55f) continue;
+        // Stop early for a late oncoming pass so the passing driver still
+        // has room to pull ahead of its target and return to its own lane.
+        if (!other->passing.is_nil() && Vector3DotProduct(other->forward, sample.tangent) < -0.5f) {
+            desired = std::min(desired, std::max(0.f, d - nose - gap - 7.f));
+            break;
+        }
         const float leadSpeed = std::max(0.f, Vector3DotProduct(other->forward, sample.tangent)*other->speed);
         desired = std::min(desired, std::max(0.f, leadSpeed + (d - nose - gap - speed*0.5f)));
         break;

@@ -49,6 +49,23 @@ The game starts four cars on `city_example.png` if the scene has no cars
 and the city has collisions enabled. The camera follows the taxi. Placing
 your own `Car` actors in the editor replaces the demo traffic.
 
+To populate a level, pause simulation and select the `CityBuilder` in the editor.
+
+1. Set `m_target_cars` to the desired total, including existing cars on the road.
+   The default is 8. Adjust `m_car_spacing` for the minimum distance between
+   spawn positions (default 16 world units, minimum 12).
+2. Choose `m_traffic_seed`, `m_min_cruise_speed`, `m_max_cruise_speed` and
+   `m_overtake_percent`. The seed controls placement, model mix and driver
+   settings independently of the buildings.
+3. Check `m_populate_cars` once. It clears automatically. The editor places
+   right-hand traffic on available straight sections in either direction.
+   It favors roads with a turn available at the end. Drivers stop at open
+   map boundaries, so review outbound placements on short roads.
+   Crowded maps may fit fewer cars than requested.
+4. Move, swap or delete individual cars and save the scene. The cars are
+   ordinary actors. The population controls reset on reload. Running the
+   action again only fills vacancies. Lowering the target never deletes cars.
+
 Place a car about 0.8 units above a lane, with its local +Z pointing along
 the road. For the default example city, try (40, 1.3, 26) with +90° yaw.
 Enable simulation to drive. Select a powered vehicle in `m_model`. The
@@ -65,10 +82,17 @@ the chassis hull. On six-wheel trucks the rear pairs share a simulated axle.
   vehicles report their measured speed as their target. A pass can extend
   through a junction when the lane continues straight and the driver sees
   no traffic on either side approach. For passing, the forward box extends
-  at least 1.35 seconds ahead at the current speed. A side box checks the
-  passing lane before pulling out and the home lane before merging back.
+  at least 1.65 seconds ahead at the higher of current and cruise speed.
+  The driver checks for space beyond the lead car before pulling out,
+  watches for oncoming traffic and can merge back early if the lane is free.
+  The car being passed eases off to help the overtaker return.
   `m_pass_offset` shifts toward the opposite lane, from −2 to −4 units.
 - `m_headlights` enables the two spotlights.
+
+At T-junctions and crossroads the city compares approach distances once per
+traffic snapshot. Equal distances use actor IDs to break ties. Other drivers
+wait behind the junction until the crossing vehicle clears it. A stopped
+queue across the exit can delay entry.
 
 A car binds to the first city it finds. Use `car->SetCity(*city)` to select
 one explicitly. Other vehicles can participate by reporting during each

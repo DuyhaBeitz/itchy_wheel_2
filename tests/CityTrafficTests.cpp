@@ -241,6 +241,65 @@ void CrossingTraffic(Lil::Assets::Texture loop) {
     Check(sedan->IsPassing(), "clear crossing should permit a straight pass");
 }
 
+void JunctionPriority() {
+    Lil::Assets::Texture map("test-cross.png");
+    auto image = GenImageColor(17,17,WHITE);
+    for (int i = 0; i < 17; ++i) {
+        ImageDrawPixel(&image,8,i,BLACK);
+        ImageDrawPixel(&image,i,8,BLACK);
+    }
+    auto texture = LoadTextureFromImage(image);
+    Lil::Assets::TextureAdd(map, texture);
+    UnloadImage(image);
+    Start(map);
+    auto* east = Spawn(40,66,0,7);
+    auto* south = Spawn(62,40,0,7);
+    south->SetRotation(QuaternionIdentity());
+    auto* west = Spawn(88,62,0,7);
+    west->SetRotation(QuaternionFromAxisAngle({0,1,0},-PI/2));
+    auto* north = Spawn(66,88,0,7);
+    north->SetRotation(QuaternionFromAxisAngle({0,1,0},PI));
+    for (int i = 0; i < 60*20; ++i) {
+        Step(1);
+        int inside = 0;
+        for (auto* car : {east, south, west, north}) {
+            auto p = car->GetPosition();
+            if (std::abs(p.x-64) < 4 && std::abs(p.z-64) < 4) ++inside;
+        }
+        Check(inside <= 1, "simultaneous junction entry");
+    }
+    Check(east->GetPosition().x > 75 && south->GetPosition().z > 75 &&
+          west->GetPosition().x < 53 && north->GetPosition().z < 53, "junction deadlock");
+}
+
+void MergeSpace(Lil::Assets::Texture map) {
+    Start(map);
+    auto* car = Spawn(12,18,0,5);
+    car->m_overtakes = true;
+    Spawn(25,18,4,0);
+    auto* queue = Spawn(32,18,0,0);
+    Step(240);
+    Check(!car->IsPassing() && car->GetPosition().x < 22, "passed into blocked merge");
+    Lil::World().DestroyActor(queue);
+    Step(15);
+    Check(car->IsPassing(), "failed to use newly open merge");
+}
+
+void LateOncoming(Lil::Assets::Texture map) {
+    Start(map);
+    auto* car = Spawn(12,18,0,6);
+    car->m_overtakes = true;
+    auto* van = Spawn(26,18,4,2);
+    for (int i = 0; i < 180 && !car->IsPassing(); ++i) Step(1);
+    Check(car->IsPassing(), "missing initial pass");
+    Step(25);
+    auto* other = Spawn(car->GetPosition().x + 20,14,0,5);
+    other->SetRotation(QuaternionFromAxisAngle({0,1,0},-PI/2));
+    Step(60*8);
+    Check(other->GetPosition().x < car->GetPosition().x && van->GetPosition().x > 35,
+          "oncoming driver and passer blocked each other");
+}
+
 void Oncoming(Lil::Assets::Texture map) {
     Start(map);
     auto* car = Spawn(12,18,0,5);
@@ -251,6 +310,56 @@ void Oncoming(Lil::Assets::Texture map) {
     Check(!car->IsPassing() && car->GetPosition().x < 30, "wait for approaching vehicle");
     Step(900);
     Check(car->GetPosition().x > 45 && !car->IsPassing(), "resume after oncoming car");
+}
+
+void Populate(Lil::Assets::Texture map) {
+    auto& world = Lil::World();
+    auto* city = Start(map);
+    world.SetSimulationGoing(false);
+    city->SetPosition({50,0,-20});
+    city->SetRotation(QuaternionFromAxisAngle({0,1,0}, PI/2));
+    auto* authored = Spawn(68,-32,4,2);
+    city->m_target_cars = 6;
+    city->m_min_cruise_speed = city->m_max_cruise_speed = 7;
+    city->m_overtake_percent = 100;
+    city->m_populate_cars = true;
+    CityBuilder::ProcessPopulationRequests();
+    Check(!city->m_populate_cars && world.Actors().size() == 7, "populate to target once");
+    Check(authored->m_cruise_speed == 2 && authored->GetPosition().z == -32, "changed authored car");
+    std::vector<Vector3> positions{authored->GetPosition()};
+    Car* edited = nullptr;
+    for (auto& [id, actor] : world.Actors()) {
+        auto* car = dynamic_cast<Car*>(actor.get());
+        if (!car || car == authored) continue;
+        const auto p = car->GetPosition();
+        const auto forward = Vector3RotateByQuaternion({0,0,1}, car->GetRotation());
+        const auto lane = city->GetLaneAt(p, Road::Right, 0, forward);
+        Check(lane.valid && Vector3DotProduct(forward, lane.tangent) > 0.99f &&
+              Vector3Distance(p, Vector3Add(lane.point, {0,0.8f,0})) < 0.01f, "misaligned spawn");
+        for (auto q : positions) Check(Vector3Distance(p,q) > 15.99f, "overlapping spawns");
+        positions.push_back(p);
+        Check(car->m_overtakes && car->m_cruise_speed == 7, "traffic controls");
+        edited = car;
+    }
+    Check(edited != nullptr, "no generated cars");
+    const auto id = edited->GetID();
+    const auto moved = Vector3Add(edited->GetPosition(), {0,0,1});
+    edited->SetPosition(moved);
+    edited->m_model = 2;
+    edited->m_cruise_speed = 3;
+    city->m_rebuild = true;
+    world.UpdateActorLayout();
+    Check(city->PopulateCars() == 0, "repopulating duplicated cars");
+    std::stringstream scene;
+    { ArchiveOut out(scene); out(world); }
+    { ArchiveIn in(scene); in(world); }
+    world.UpdateActorLayout();
+    auto* restored = dynamic_cast<Car*>(world.GetActor(id));
+    Check(restored && restored->m_model == 2 && restored->m_cruise_speed == 3 &&
+          Vector3Distance(restored->GetPosition(), moved) < 0.01f, "lost edited car");
+    world.SetSimulationGoing(true);
+    Step(60);
+    Check(world.Actors().size() == 7, "simulation duplicated cars");
 }
 
 void Models(Lil::Assets::Texture map) {
@@ -291,6 +400,10 @@ int main(int argc, char**) {
     UnloadImage(image);
     auto loopTexture = LoadTexture("assets/city_example.png");
     Lil::Assets::TextureAdd(loop,loopTexture);
+    JunctionPriority();
+    MergeSpace(straight);
+    LateOncoming(straight);
+    Populate(straight);
     Models(straight);
     SkidMarks(straight);
     SkidSpeeds(straight);

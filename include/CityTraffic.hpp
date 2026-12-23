@@ -14,6 +14,7 @@ struct CarState {
     float halfWidth;
     float speed = 0;
     float desiredSpeed = speed; // Manual vehicles default to their measured speed.
+    uuids::uuid passing{};
 };
 
 // Reports never change the snapshot that drivers are currently reading.

@@ -1,4 +1,6 @@
 #include "CityBuilder.hpp"
+#include "Car.hpp"
+#include <algorithm>
 #include "CityShadow.hpp"
 #include "Components/LightComponent.hpp"
 #include "Render/Texture3D.hpp"
@@ -227,6 +229,13 @@ struct CityBuilder::Generated {
     std::array<MarkBatch, 8> tread;
     double simulationTime = 0;
 
+    struct Crossing {
+        Vector3 center;
+        uuids::uuid owner{}, next{};
+        float nearest = 0;
+    };
+    std::unordered_map<int, Crossing> crossings;
+
     Generated(const CityBuilder& owner, unsigned id, const Image& image)
         : map(owner.m_map), textureId(id), seed(owner.m_seed), layout(image) {}
 
@@ -269,6 +278,8 @@ void CityBuilder::Generate() {
                 continue;
             }
             const auto [junction, turns] = layout.RoadTile(p);
+            if (junction == City::Junction::Tee || junction == City::Junction::Cross)
+                m_city->crossings.emplace(z * layout.Width() + x, Generated::Crossing{p.Center()});
             const auto& set = streets[static_cast<int>(junction)];
             tile(set.road, p, turns);
             // The straight curb runs along Z while the road markings run along X.
@@ -349,6 +360,98 @@ void CityBuilder::UpdateInstances(bool mapChanged) {
     city.ground = Lil::Physics().GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::DontActivate);
 }
 
+void CityBuilder::ProcessPopulationRequests() {
+    // Creating actors can rehash the world registry. Finish iterating first.
+    std::vector<CityBuilder*> requests;
+    for (auto& [id, actor] : Lil::World().Actors()) {
+        auto* city = dynamic_cast<CityBuilder*>(actor.get());
+        if (!city || !city->m_populate_cars) continue;
+        city->m_populate_cars = false;
+        requests.push_back(city);
+    }
+    for (auto* city : requests) city->PopulateCars();
+}
+
+int CityBuilder::PopulateCars() {
+    auto& world = Lil::World();
+    if (world.IsSumulationGoing()) {
+        TraceLog(LOG_WARNING, "Pause simulation before populating cars");
+        return 0;
+    }
+    LayoutUpdate();
+    if (!m_city || !HasScale(m_transform) || m_target_cars <= 0) return 0;
+
+    // The traffic snapshot is empty while editing. Use authored transforms,
+    // including parked cars and cars the level designer moved by hand.
+    std::vector<Vector3> occupied;
+    int existing = 0;
+    for (auto& [id, actor] : world.Actors()) {
+        if (auto* car = dynamic_cast<Car*>(actor.get())) {
+            const auto p = car->GetPosition();
+            occupied.push_back(p);
+            if (GetLaneAt(p, Road::Right).valid) ++existing;
+        }
+    }
+    if (existing >= m_target_cars) return 0;
+
+    const auto& layout = m_city->layout;
+    std::vector<Road::Lane> slots, terminalSlots;
+    for (int z = 0; z < layout.Height(); ++z) {
+        for (int x = 0; x < layout.Width(); ++x) {
+            const City::Cell cell{x,z};
+            if (!layout.IsRoad(cell)) continue;
+            const auto tile = layout.RoadTile(cell);
+            if (tile.junction != City::Junction::Straight) continue;
+            const auto axis = City::Steps[tile.turns];
+            if (!layout.IsRoad(cell + axis) || !layout.IsRoad(cell + axis * -1)) continue;
+            const auto center = Vector3Add(GetPosition(), ToWorldVector(m_transform, cell.Center()));
+            for (int sign : {-1, 1}) {
+                const auto heading = ToWorldVector(m_transform, (axis * sign).Center());
+                const auto lane = GetLaneAt(center, Road::Right, 0, heading);
+                if (!lane.valid) continue;
+                // Drivers follow the through road at intersections. Favor
+                // approaches with a turn available at the end of that road.
+                const auto step = axis * sign;
+                auto end = cell;
+                while (layout.IsRoad(end + step)) end = end + step;
+                const City::Cell across{-step.z, step.x};
+                const bool canTurn = layout.IsRoad(end + across) || layout.IsRoad(end + across * -1);
+                (canTurn ? slots : terminalSlots).push_back(lane);
+            }
+        }
+    }
+
+    std::mt19937 rng(m_traffic_seed);
+    std::shuffle(slots.begin(), slots.end(), rng);
+    std::shuffle(terminalSlots.begin(), terminalSlots.end(), rng);
+    slots.insert(slots.end(), terminalSlots.begin(), terminalSlots.end());
+    // Favor passenger cars, with occasional service vehicles and trucks.
+    std::discrete_distribution<int> model{25, 25, 12, 5, 15, 4, 6, 2, 4, 2};
+    const float minSpeed = std::max(0.f, m_min_cruise_speed);
+    std::uniform_real_distribution<float> speed(minSpeed, std::max(minSpeed, m_max_cruise_speed));
+    std::bernoulli_distribution overtakes(std::clamp(m_overtake_percent, 0, 100) / 100.0);
+    const float spacing = std::max(12.f, m_car_spacing);
+    int added = 0;
+    for (const auto& slot : slots) {
+        if (std::any_of(occupied.begin(), occupied.end(), [&](Vector3 p) {
+            const float dx = p.x - slot.point.x, dz = p.z - slot.point.z;
+            return dx*dx + dz*dz < spacing*spacing;
+        })) continue;
+        auto* car = world.CreateActor<Car>();
+        car->SetCity(*this);
+        car->m_model = model(rng);
+        car->m_cruise_speed = speed(rng);
+        car->m_overtakes = overtakes(rng);
+        car->SetPosition(Vector3Add(slot.point, {0,0.8f,0}));
+        car->SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(slot.tangent.x, slot.tangent.z)));
+        car->LayoutUpdate();
+        occupied.push_back(slot.point);
+        if (existing + ++added >= m_target_cars) break;
+    }
+    TraceLog(LOG_INFO, "City traffic added %d cars (%d of %d placed)", added, existing + added, m_target_cars);
+    return added;
+}
+
 void CityBuilder::SimulationUpdate(float dt) {
     Actor::SimulationUpdate(dt);
     m_publishTraffic = true;
@@ -363,6 +466,22 @@ void CityBuilder::LayoutUpdate() {
     // World runs all actor simulations before any layouts, in both game and editor.
     if (m_publishTraffic) {
         m_traffic.Publish();
+        // Resolve all requests together. Hold the grant until the rear clears
+        // the junction, even after the driver stops requesting on entry.
+        if (m_city && HasScale(m_transform)) {
+            for (auto& [key, crossing] : m_city->crossings) {
+                const auto* owner = GetCar(crossing.owner);
+                bool inside = false;
+                if (owner) {
+                    auto p = ToLocalVector(m_transform, Vector3Subtract(owner->position, GetPosition()));
+                    auto d = Vector3Subtract(p, crossing.center);
+                    inside = (std::abs(d.x) - City::TileSize/2) * std::abs(m_transform.scale.x) < owner->halfLength &&
+                             (std::abs(d.z) - City::TileSize/2) * std::abs(m_transform.scale.z) < owner->halfLength;
+                }
+                if (!inside) crossing.owner = crossing.next;
+                crossing.next = {};
+            }
+        }
         m_publishTraffic = false;
     }
     Actor::LayoutUpdate();
@@ -465,6 +584,45 @@ Vector3 CityBuilder::GetDirectionAt(Vector3 position, Road::Side side, float off
     const auto right = Vector3Normalize(Vector3CrossProduct(lane.tangent, up));
     const float error = Vector3DotProduct(Vector3Subtract(lane.point, position), right);
     return Vector3Normalize(Vector3Add(lane.tangent, Vector3Scale(right, error / (City::TileSize / 2))));
+}
+
+float CityBuilder::JunctionSpeed(const uuids::uuid& id, const Road::Lane& lane, float nose,
+                                 float length, float speed, float desired) {
+    if (!m_city || m_city->crossings.empty() || desired <= 0) return desired;
+    const auto origin = ToLocalVector(m_transform, Vector3Subtract(lane.point, GetPosition()));
+    const auto heading = ToLocalVector(m_transform, lane.tangent);
+    const bool alongX = std::abs(heading.x) > std::abs(heading.z);
+    const float scale = std::abs(alongX ? m_transform.scale.x : m_transform.scale.z);
+    const float half = City::TileSize * scale / 2;
+    const auto& layout = m_city->layout;
+    for (float s = 0; s <= nose + std::max(12.f, speed * 2) + half; s += half) {
+        const auto p = Vector3Add(origin, Vector3Scale(heading, s));
+        const City::Cell cell{int(std::floor(p.x / City::TileSize + 0.5f)),
+                              int(std::floor(p.z / City::TileSize + 0.5f))};
+        if (!layout.IsRoad(cell)) break;
+        auto it = m_city->crossings.find(cell.z * layout.Width() + cell.x);
+        if (it == m_city->crossings.end()) {
+            if (layout.RoadTile(cell).junction == City::Junction::Bend) break;
+            continue;
+        }
+        auto& crossing = it->second;
+        const auto delta = Vector3Subtract(crossing.center, origin);
+        const float distance = alongX ? delta.x / heading.x : delta.z / heading.z;
+        const float line = distance - half - nose;
+        // Keep a stopped queue out of the intersection. Only check for
+        // traffic beyond the far edge, outside the crossing lanes.
+        const auto exit = Vector3Add(lane.point, Vector3Scale(lane.tangent, distance + half + length/2 + 1));
+        const auto* blocker = GetCarInBox(exit, lane.tangent, length/2, 1.f, id);
+        const bool blocked = line > 0 && blocker && blocker->speed < 0.5f;
+        if (!blocked && (crossing.next.is_nil() || line < crossing.nearest ||
+                         (line == crossing.nearest && id < crossing.next))) {
+            crossing.next = id;
+            crossing.nearest = line;
+        }
+        if (line <= 0 || (!blocked && crossing.owner == id)) return desired;
+        return std::min(desired, std::max(0.f, (line - 1.5f) * 1.3f));
+    }
+    return desired;
 }
 
 bool CityBuilder::IsStraight(Vector3 position) const {
