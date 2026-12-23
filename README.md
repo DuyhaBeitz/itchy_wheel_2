@@ -127,8 +127,9 @@ cmake --build build --target city_traffic_tests
 
 The game opens over the city in an angled perspective view. Pan with **WASD**,
 arrows or a right/middle mouse drag. Scroll to zoom, rotate in quarter turns
-with **Q/E**, and reset with **Home**. **C** switches to the chase camera
-and back. **N** switches between day and night. Press **B** to toggle between
+with **Q/E**, and reset with **Home**. **Left-click a car** to follow it.
+Click another car to switch targets. **C** returns to the previous management
+view or resumes following the selected car. **N** switches between day and night. Press **B** to toggle between
 full-height buildings and automatic cutaways. Only foreground buildings that
 block lanes within two tiles of the camera target retract. Editor geometry
 and collisions stay intact.

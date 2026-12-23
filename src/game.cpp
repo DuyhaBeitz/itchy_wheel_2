@@ -96,6 +96,28 @@ struct ManagementCamera {
 } management;
 bool chase = false;
 
+// Drawing and picking must agree on the letterboxed game viewport.
+Rectangle SceneViewport() {
+    const float w = GetScreenWidth(), h = GetScreenHeight();
+    const auto& texture = render_texture.texture;
+    const float scale = std::min(w / texture.width, h / texture.height);
+    const float width = texture.width * scale, height = texture.height * scale;
+    return {(w - width)/2, (h - height)/2, width, height};
+}
+
+void SelectCar(Vector2 mouse) {
+    const auto viewport = SceneViewport();
+    if (viewport.width <= 0 || viewport.height <= 0 || !CheckCollisionPointRec(mouse, viewport)) return;
+    const auto& texture = render_texture.texture;
+    const Vector2 pixel{(mouse.x - viewport.x) * texture.width / viewport.width,
+                        (mouse.y - viewport.y) * texture.height / viewport.height};
+    auto* hit = Lil::World().PickActor(pixel, texture.width, texture.height, Game::GetCamera());
+    if (auto* selected = dynamic_cast<Car*>(hit)) {
+        followedCar = selected->GetID();
+        chase = true;
+    }
+}
+
 void CenterView() {
     for (auto& [id, actor] : Lil::World().Actors()) {
         if (auto* city = dynamic_cast<CityBuilder*>(actor.get())) {
@@ -207,6 +229,9 @@ void UpdateGame() {
     }
     static bool cutaways = true;
     if (IsKeyPressed(KEY_B)) cutaways = !cutaways;
+    // Pick against the frame the player clicked, before traffic moves.
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !IsCursorHidden())
+        SelectCar(GetMousePosition());
     if (IsKeyPressed(KEY_C)) chase = !chase;
     if (IsKeyPressed(KEY_HOME)) {
         chase = false;
@@ -244,28 +269,6 @@ void UpdateGame() {
     }
 }
 
-static void DrawTextureProFitted(Texture2D texture, Rectangle target, Color tint) {
-    Rectangle source = { 0.0f, 0.0f, (float)texture.width, -(float)texture.height };
-
-    float scaleX = target.width / (float)texture.width;
-    float scaleY = target.height / (float)texture.height;
-
-    float scale = (scaleX < scaleY) ? scaleX : scaleY;
-
-    float scaledWidth = texture.width * scale;
-    float scaledHeight = texture.height * scale;
-
-    Rectangle dest = {
-        target.x + (target.width - scaledWidth) * 0.5f,
-        target.y + (target.height - scaledHeight) * 0.5f,
-        scaledWidth,
-        scaledHeight
-    };
-
-    Vector2 origin = { 0.0f, 0.0f };
-    DrawTexturePro(texture, source, dest, origin, 0.0f, tint);
-}
-
 void DrawGame() {
     // A centimeter near plane loses depth precision at city scale. Keep
     // it proportional to the orbit radius, with room for close chase shots.
@@ -284,7 +287,9 @@ void DrawGame() {
         
     ClearBackground(RAYBLACK);
     CityLook::Begin(render_texture, Game::GetCamera());
-    DrawTextureProFitted(render_texture.texture, {0, 0, float(GetScreenWidth()), float(GetScreenHeight())}, WHITE);
+    const auto& texture = render_texture.texture;
+    DrawTexturePro(texture, {0, 0, float(texture.width), -float(texture.height)},
+                   SceneViewport(), {0,0}, 0, WHITE);
     EndShaderMode();
     Game::GetHUD().Draw();
     DrawFPS(100, 100);
