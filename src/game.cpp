@@ -191,7 +191,7 @@ void InitGame() {
 
     Lil::Engine().Get().Init();
     Game::Init();
-    Lil::SceneManager().LoadScene("scene.json");
+    Lil::SceneManager().LoadScene("assets/scenes/scene.json");
 
     InitTraffic();
     CenterView();
