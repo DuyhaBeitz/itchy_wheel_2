@@ -22,8 +22,15 @@
 #include <emscripten/emscripten.h>
 #endif
 
-constexpr int target_fps = 120;
-constexpr float dt = 1.0f / float(target_fps);
+#if defined(PLATFORM_ANDROID) || defined(__ANDROID__)
+constexpr float physics_step = 1.0f / 60.0f;
+constexpr float render_scale = 0.5f;
+constexpr int shadow_map_size = 128;
+#else
+constexpr float physics_step = 1.0f / 120.0f;
+constexpr float render_scale = 1.0f;
+constexpr int shadow_map_size = 4096;
+#endif
 RenderTexture2D render_texture;
 
 Music ambient;
@@ -168,7 +175,10 @@ static void InitTraffic() {
 }
 
 void InitGame() {
-    LIL3D_SetHint(LIL3D_HINT_SHADOW_MAP_SIZE, 4096);
+    LIL3D_SetHint(LIL3D_HINT_SHADOW_MAP_SIZE, shadow_map_size);
+#if defined(PLATFORM_ANDROID) || defined(__ANDROID__)
+    LIL3D_SetHint(LIL3D_HINT_OMNI_SHADOW_MAP_SIZE, 64);
+#endif
     LIL3D_SetHint(LIL3D_HINT_SHADOW_FILTER, 0);
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     CityLook::Configure();
@@ -179,7 +189,6 @@ void InitGame() {
     Lil::Render::InitWindow(0, 0, "game");
 #endif
 
-    float render_scale = 1.0f;
     int RENDER_W = GetScreenWidth() * render_scale;
     int RENDER_H = GetScreenHeight() * render_scale;
     Lil::Render::SetResolution(RENDER_W, RENDER_H);
@@ -251,7 +260,7 @@ void UpdateGame() {
     if (IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
     #endif
 
-    Lil::Engine::Get().Update(GetFrameTime(), dt);
+    Lil::Engine::Get().Update(GetFrameTime(), physics_step);
     auto* car = Lil::World().GetActor(followedCar);
     chase = chase && car;
     for (auto& [id, actor] : Lil::World().Actors())
