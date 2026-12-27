@@ -34,7 +34,7 @@ if (lane.valid) {
 
 Positions and directions are in world space. The side is relative to travel.
 The default lane is two city units from the centerline. Positive offsets move
-toward that side's curb. Pass the car's forward vector to disambiguate traffic
+toward that side's curb. On authored maps, pass the intended heading to disambiguate traffic
 when crossing the centerline. The optional exit direction selects a branch on
 the current tile. These queries guide local steering, so the vehicle decides
 when to stop at a dead end and which turns to take. Outside a connected road
@@ -45,14 +45,20 @@ Run the desktop layout tests with
 
 ### Cars and traffic
 
-The game generates a straight two-way road and rows of buildings as you
-drive. Hold **W / Up** to accelerate or **S / Down** to brake. Release both
-to coast. **A / Left** selects the oncoming lane and **D / Right** returns
+The game generates a winding road lined with buildings. Both lanes travel
+in the same direction. The route determines the intended direction even if
+a collision spins a car around. Steering follows the selected lane through
+bends. Slow down before tight turns to avoid running wide.
+
+Hold **W / Up** to accelerate or **S / Down** to brake. Release both
+to coast. **A / Left** selects the left lane and **D / Right** returns
 to the right lane. Each selection persists until you change it.
 
 The player and autopilot both use `Car::Controls` for lane, throttle and
 brake. The autopilot also offsets its lane target during passes. The game
 builds its own road at startup. The editor still uses authored maps and cars.
+
+### Editor traffic
 
 To populate a level, pause simulation and select the `CityBuilder` in the editor.
 
@@ -130,8 +136,8 @@ cmake --build build --target city_traffic_tests
 
 ### Game rendering
 
-The camera follows the player from above and behind, offset toward oncoming
-traffic. **N** switches between day and night.
+The camera follows the player from above and behind, offset to the left.
+It looks ahead along the road and turns smoothly through bends. **N** switches between day and night.
 **1** toggles normal creases, **2** toggles
 depth silhouettes, and **O** cycles black, plum, navy and white. Set any
 raylib RGBA color in `CityLook::outline.color` for custom ink. Normals are

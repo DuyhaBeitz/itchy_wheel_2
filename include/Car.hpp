@@ -88,6 +88,7 @@ private:
     float m_halfLength = 0, m_halfWidth = 0, m_center = 0;
     uuids::uuid m_cityId{}, m_passing{};
     bool m_wasDriving = false;
+    Vector3 m_travel{};
     float m_offset = 0;
     float m_visualRoll = 0;
     Lil::Render::Light m_lights[2];

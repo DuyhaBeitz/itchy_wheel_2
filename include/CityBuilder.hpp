@@ -35,6 +35,10 @@ public:
     Vector3 CameraFocus() const;
     void Generate();
     void StreamRoad(float playerZ);
+    // Distance along the current strip, measured from its first tile.
+    float RoadDistance(Vector3 position) const;
+    Vector3 RoadPoint(float distance) const;
+    bool IsOneWay() const;
     void SimulationUpdate(float dt) override;
     void LayoutUpdate() override;
     void Draw() override;

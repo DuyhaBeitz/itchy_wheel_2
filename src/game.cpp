@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <vector>
+#include <cmath>
 #include "Car.hpp"
 #include "CityLook.hpp"
 #include "Components/LightComponent.hpp"
@@ -70,58 +71,48 @@ CityBuilder* city;
 Car* player;
 std::vector<Car*> traffic;
 
-Car* SpawnCar(float z, bool incoming, int model) {
+Car* SpawnCar(float distance, Road::Side side, int model) {
+    const auto lane = city->GetLaneAt(city->RoadPoint(distance), side);
     auto* car = Lil::World().CreateActor<Car>();
     car->SetCity(*city);
     car->m_model = model;
-    const Vector3 heading{0, 0, incoming ? -1.f : 1.f};
-    const auto lane = city->GetLaneAt({0,0,z}, Road::Right, 0, heading);
+    car->m_side = side;
     car->SetPosition(lane.point + Vector3{0,0.8f,0});
-    car->SetRotation(QuaternionFromAxisAngle({0,1,0}, incoming ? PI : 0.f));
+    car->SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(lane.tangent.x, lane.tangent.z)));
     car->LayoutUpdate();
     return car;
 }
 
-void UpdateTraffic(float z) {
-    float last = z - 64, incoming = z - 64, first = z + 160;
+void UpdateTraffic(float distance) {
+    float first[] = {160, 160}, last[] = {-64, -64};
     std::erase_if(traffic, [&](Car* car) {
-        const float at = car->GetPosition().z;
-        if (at < z - 56 || at > z + 160) {
+        const float gap = city->RoadDistance(car->GetPosition()) - distance;
+        if (gap < -56 || gap > 160) {
             Lil::World().DestroyActor(car);
             return true;
         }
-        if (Vector3RotateByQuaternion({0,0,1}, car->GetRotation()).z < 0) {
-            incoming = std::max(incoming, at);
-        } else {
-            first = std::min(first, at);
-            last = std::max(last, at);
-        }
+        const int side = car->m_side;
+        first[side] = std::min(first[side], gap);
+        last[side] = std::max(last[side], gap);
         return false;
     });
 
-    auto spawn = [&](float at, bool oncoming) {
-        auto* car = SpawnCar(at, oncoming, GetRandomValue(0, CarModels.count - 1));
+    auto spawn = [&](float gap, Road::Side side) {
+        auto* car = SpawnCar(distance + gap, side, GetRandomValue(0, CarModels.count - 1));
         car->m_cruise_speed = float(GetRandomValue(int(city->m_min_cruise_speed), int(city->m_max_cruise_speed)));
         car->m_overtakes = GetRandomValue(0, 99) < city->m_overtake_percent;
         traffic.push_back(car);
     };
-    // Fill ahead as we gain on traffic, and from behind when it gains on us.
-    if (first > z - 8) spawn(z - 48, false);
-    if (last < z - 56) {
-        last = z + 24;
-        spawn(last, false);
-    }
-    while (last < z + 100) {
-        last += GetRandomValue(32, 52);
-        spawn(last, false);
-    }
-    if (incoming < z - 56) {
-        incoming = z + 50;
-        spawn(incoming, true);
-    }
-    while (incoming < z + 88) {
-        incoming += GetRandomValue(44, 68);
-        spawn(incoming, true);
+    for (auto side : {Road::Right, Road::Left}) {
+        if (first[side] > -8) spawn(-48, side);
+        if (last[side] < -56) {
+            last[side] = side == Road::Right ? 24 : 44;
+            spawn(last[side], side);
+        }
+        while (last[side] < 100) {
+            last[side] += GetRandomValue(32, 56);
+            spawn(last[side], side);
+        }
     }
 }
 
@@ -132,10 +123,11 @@ void InitRoad() {
     sun->UpdateLight();
     city = Lil::World().CreateActor<CityBuilder>();
     city->StreamRoad(0);
-    player = SpawnCar(0, false, 0);
+    const float start = city->RoadDistance({0,0,0});
+    player = SpawnCar(start, Road::Right, 0);
     player->m_autopilot = false;
     player->input.emplace();
-    UpdateTraffic(0);
+    UpdateTraffic(start);
 }
 
 void ReadControls() {
@@ -217,11 +209,18 @@ void UpdateGame() {
     Lil::Engine::Get().Update(GetFrameTime(), physics_step);
     const auto p = player->GetPosition();
     city->StreamRoad(p.z);
-    UpdateTraffic(p.z);
+    const float distance = city->RoadDistance(p);
+    UpdateTraffic(distance);
 
-    // Follow the road axis so steering corrections don't swing the view.
-    Game::GetCamera() = Camera{p + Vector3{2.6f, 4.6f, -8.f},
-                               p + Vector3{0, 0.4f, 5.f}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
+    // Look across the bend so the camera starts turning before the apex.
+    const auto ahead = city->RoadPoint(distance + 9);
+    const auto behind = city->RoadPoint(distance - 7);
+    const auto direction = Vector3Normalize(ahead - behind);
+    static Vector3 forward{0,0,1};
+    forward = Vector3Normalize(Vector3Lerp(forward, direction, 1 - std::exp(-7 * GetFrameTime())));
+    const auto left = Vector3CrossProduct({0,1,0}, forward);
+    Game::GetCamera() = Camera{p - forward*8 + left*2.6f + Vector3{0,4.6f,0},
+                               p + forward*5 + Vector3{0,0.4f,0}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
 }
 
 void DrawGame() {

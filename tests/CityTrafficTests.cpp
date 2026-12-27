@@ -73,18 +73,67 @@ void DriveRoad() {
     car->input = Car::Controls{Road::Right, 1};
     Step(60);
     car->input->lane = Road::Left;
-    for (int i = 0; i < 300; ++i) {
+    for (int i = 0; i < 215; ++i) {
         city->StreamRoad(car->GetPosition().z);
         Step(1);
     }
     const auto p = car->GetPosition();
-    Check(p.z > 64 && std::abs(p.x - 2) < 0.4f, "lane change across streamed road");
+    Check(p.z > 30 && std::abs(p.x - 2) < 0.4f, "lane change on streamed road");
     Check(city->CarCount() == 1, "manual car missing from traffic");
     car->input = Car::Controls{Road::Left, 0, 1};
     Step(300);
     const float stopped = car->GetPosition().z;
     Step(60);
     Check(std::abs(car->GetPosition().z - stopped) < 0.2f, "manual braking");
+}
+
+void OneWayBends() {
+    for (auto side : {Road::Left, Road::Right}) {
+        auto* city = Start({});
+        city->StreamRoad(0);
+        const float start = city->RoadDistance({});
+        float previous = start - 1;
+        for (float d = 0; d < 180; d += 0.5f) {
+            const auto p = city->RoadPoint(start + d);
+            const auto lane = city->GetLaneAt(p, side);
+            const auto spun = city->GetLaneAt(lane.point, side, 0, Vector3Negate(lane.tangent));
+            Check(lane.valid && spun.valid && Vector3DotProduct(lane.tangent, spun.tangent) > 0.99f,
+                  "one-way lane reversed after spin");
+            const float progress = city->RoadDistance(lane.point);
+            Check(progress > previous && progress - previous < 1.5f, "discontinuous bend progress");
+            previous = progress;
+        }
+
+        const auto lane = city->GetLaneAt({}, side);
+        auto* car = Spawn(lane.point.x, 0, 0, 7);
+        car->SetRotation(QuaternionIdentity());
+        car->m_side = side;
+        car->m_autopilot = side == Road::Right;
+        car->input = Car::Controls{side};
+        for (int i = 0; i < 4200 && car->GetPosition().z < 112; ++i) {
+            city->StreamRoad(car->GetPosition().z);
+            if (!car->m_autopilot) {
+                const auto* state = city->GetCar(car->GetID());
+                const float speed = state ? state->speed : 0;
+                car->input->throttle = std::clamp(3.f - speed, 0.f, 1.f);
+            }
+            Step(1);
+        }
+        const auto p = car->GetPosition();
+        const auto end = city->GetLaneAt(p, side);
+        Check(p.z >= 112 && end.valid && std::abs(p.x - end.point.x) < 0.5f,
+              car->m_autopilot ? "autopilot missed bends" : "manual car missed bends");
+
+        // A backwards chassis should steer back toward the route, even when
+        // the car happens to be centered perfectly in its assigned lane.
+        auto* backwards = Spawn(lane.point.x, 40, 0, 0);
+        backwards->SetRotation(QuaternionFromAxisAngle({0,1,0}, PI));
+        backwards->m_side = side;
+        backwards->m_autopilot = car->m_autopilot;
+        backwards->input = Car::Controls{side};
+        Step(3);
+        Check(std::abs(backwards->mRight) > 0.9f, "backwards car adopted reversed travel");
+    }
 }
 
 void SkidSpeeds(Lil::Assets::Texture map) {
@@ -424,6 +473,7 @@ int main(int argc, char**) {
     auto loopTexture = LoadTexture("assets/city_example.png");
     Lil::Assets::TextureAdd(loop,loopTexture);
     DriveRoad();
+    OneWayBends();
     JunctionPriority();
     MergeSpace(straight);
     LateOncoming(straight);

@@ -4,8 +4,19 @@
 #include <algorithm>
 #include <cmath>
 
+// A collision or a late turn can put the chassis outside the road tiles.
+// Aim back onto the route without moving the body or taking over the pedals.
+static Road::Lane DrivingLane(const CityBuilder& city, Vector3 position, Road::Side side,
+                              float offset, Vector3 travel) {
+    auto lane = city.GetLaneAt(position, side, offset, travel);
+    if (!lane.valid && city.IsOneWay())
+        lane = city.GetLaneAt(city.RoadPoint(city.RoadDistance(position)), side, offset);
+    return lane;
+}
+
 void Car::SetCity(const CityBuilder& city) {
     m_cityId = city.GetID();
+    m_travel = {};
     m_passing = {};
     m_offset = 0;
 }
@@ -42,7 +53,10 @@ void Car::SimulationUpdate(float dt) {
         city->RegisterCar({GetID(), center, forward, m_halfLength, m_halfWidth, speed,
                            m_autopilot ? std::max(0.f, m_cruise_speed) : speed, m_passing});
         if (m_autopilot || input) {
-            const auto controls = m_autopilot ? Autopilot(*city, position, forward, speed, dt) : *input;
+            // Only the initial heading comes from the chassis. Thereafter follow
+            // the assigned route, including while sliding or facing backwards.
+            if (Vector3LengthSqr(m_travel) == 0) m_travel = forward;
+            const auto controls = m_autopilot ? Autopilot(*city, position, m_travel, speed, dt) : *input;
             Drive(*city, position, forward, speed, controls);
         }
     } else if (m_autopilot || input) {
@@ -63,7 +77,7 @@ void Car::SimulationUpdate(float dt) {
 
 Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt) {
     const auto side = m_side == Road::Left ? Road::Left : Road::Right;
-    auto lane = city.GetLaneAt(position, side, 0, forward);
+    auto lane = DrivingLane(city, position, side, 0, forward);
     if (!lane.valid) {
         m_passing = {};
         m_offset = 0;
@@ -74,7 +88,7 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
     const float gap = std::max(0.25f, m_clearance);
     const float probe = m_halfWidth + 0.15f;
     const float scan = std::max(gap, m_check_distance);
-    const float passOffset = std::clamp(m_pass_offset, -4.f, -2.f);
+    const float passOffset = city.IsOneWay() ? -4.f : std::clamp(m_pass_offset, -4.f, -2.f);
     const auto right = Vector3CrossProduct(lane.tangent, {0,1,0});
     const auto passingLane = Vector3Add(lane.point, Vector3Scale(right, side == Road::Right ? passOffset : -passOffset));
     auto ahead = [&](Vector3 p, float distance) {
@@ -148,7 +162,8 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
             const float tail = separation + lead->halfLength + 0.5f;
             if (box(lane.point, tail, tail + 2*(m_halfLength + gap) + lead->speed * seconds))
                 return false;
-            return !box(passingLane, front, 2*room + scan);
+            // Parallel traffic only needs clearance through the merge point.
+            return !box(passingLane, front, city.IsOneWay() ? room + scan : 2*room + scan);
         };
         if (canPass()) m_passing = lead->id;
     }
@@ -156,7 +171,7 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
     const float targetOffset = IsPassing() ? passOffset : 0;
     const float step = (IsPassing() ? 3.5f : 2.8f) * std::max(0.f, dt);
     m_offset += std::clamp(targetOffset - m_offset, -step, step);
-    lane = city.GetLaneAt(position, side, m_offset, forward);
+    lane = DrivingLane(city, position, side, m_offset, forward);
 
     // Walk the lane in short steps, so probes follow a bend instead of cutting
     // across the sidewalk. Slow down before a turn or the end of the road.
@@ -196,11 +211,12 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
 }
 
 void Car::Drive(const CityBuilder& city, Vector3 position, Vector3 forward, float speed, Controls controls) {
-    auto lane = city.GetLaneAt(position, controls.lane, controls.offset, forward);
+    auto lane = DrivingLane(city, position, controls.lane, controls.offset, m_travel);
     mHandBrake = mRight = 0;
     mForward = lane.valid ? controls.throttle : 0;
     mBrake = lane.valid ? controls.brake : 1;
     if (!lane.valid) return;
+    m_travel = lane.tangent;
 
     // At 15 m/s a short aim distance makes the car countersteer too late.
     const float lookahead = std::clamp(1.4f + speed*0.40f, 1.8f, 7.5f);

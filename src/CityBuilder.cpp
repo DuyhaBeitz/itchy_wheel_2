@@ -219,6 +219,8 @@ struct CityBuilder::Generated {
     unsigned textureId;
     int seed;
     City::Layout layout;
+    std::vector<City::Cell> route;
+    std::vector<int> order;
     Transform transform = TRANSFORM_EMPTY;
     bool collides = false;
     std::unordered_map<ModelKey, std::vector<Transform>> tiles;
@@ -250,6 +252,18 @@ struct CityBuilder::Generated {
     Generated(const CityBuilder& owner, unsigned id, const Image& image)
         : map(owner.m_map), textureId(id), seed(owner.m_seed), layout(image) {}
 
+    int RouteIndex(Vector3 local) const {
+        const City::Cell cell{int(std::floor(local.x / City::TileSize + 0.5f)),
+                              int(std::floor(local.z / City::TileSize + 0.5f))};
+        if (!layout.IsRoad(cell)) return -1;
+        return order[cell.z * layout.Width() + cell.x];
+    }
+
+    Vector3 Exit(int i) const {
+        if (i+1 == int(route.size())) return {0,0,1};
+        return Vector3Scale(Vector3Subtract(route[i+1].Center(), route[i].Center()), 1 / City::TileSize);
+    }
+
     void ClearGround() {
         if (ground.IsInvalid()) return;
         auto& bodies = Lil::Physics().GetBodyInterface();
@@ -275,13 +289,79 @@ void CityBuilder::Generate() {
 }
 
 void CityBuilder::StreamRoad(float playerZ) {
-    // Advance eight rows at a time, keeping a single continuous physics slab.
-    const int first = int(std::floor(playerZ / (8 * City::TileSize))) * 8 - 16;
-    if (m_city && GetPosition().z == first * City::TileSize) return;
+    // Move by eight rows. Each turn is clear of the strip boundaries.
+    const int first = int(std::floor((playerZ + 16) / (8 * City::TileSize))) * 8 - 16;
+    if (IsOneWay() && GetPosition().z == first * City::TileSize) return;
     SetPosition({-2 * City::TileSize, 0, first * City::TileSize});
-    Image strip = GenImageColor(5, 48, WHITE);
-    ImageDrawLine(&strip, 2, 0, 2, strip.height - 1, BLACK);
+    Image strip = GenImageColor(12, 48, WHITE);
+    std::vector<City::Cell> route;
+    // Alternate between the original street and a seeded parallel street.
+    auto column = [&](int row) {
+        const int leg = int(std::floor((row + 4) / 16.f));
+        if (leg % 2 == 0) return 2;
+        return 7 + int(std::mt19937(m_seed + leg)() % 3);
+    };
+    int x = column(first);
+    for (int z = 0; z < strip.height; ++z) {
+        const int next = column(first + z + 1);
+        for (;;) {
+            ImageDrawPixel(&strip, x, z, BLACK);
+            route.push_back({x,z});
+            if (x == next) break;
+            x += next > x ? 1 : -1;
+        }
+    }
     Build(strip, 0);
+    m_city->route = std::move(route);
+    m_city->order.resize(m_city->layout.Width() * m_city->layout.Height(), -1);
+    for (int i = 0; i < int(m_city->route.size()); ++i) {
+        const auto p = m_city->route[i];
+        m_city->order[p.z * m_city->layout.Width() + p.x] = i;
+    }
+}
+
+bool CityBuilder::IsOneWay() const {
+    return m_city && !m_city->route.empty();
+}
+
+Vector3 CityBuilder::RoadPoint(float distance) const {
+    const auto& route = m_city->route;
+    const float index = std::clamp(distance / City::TileSize, 0.f, float(route.size()-1));
+    const int i = std::min(int(index), int(route.size())-2);
+    return Vector3Add(GetPosition(), Vector3Lerp(route[i].Center(), route[i+1].Center(), index-i));
+}
+
+float CityBuilder::RoadDistance(Vector3 position) const {
+    const Vector3 local = Vector3Subtract(position, GetPosition());
+    const auto& route = m_city->route;
+    const int index = m_city->RouteIndex(local);
+    if (index >= 0) {
+        const auto delta = Vector3Subtract(local, route[index].Center());
+        const auto out = m_city->Exit(index);
+        const auto in = index ? m_city->Exit(index-1) : out;
+        const float center = index * City::TileSize;
+        if (Vector3Equals(in, out)) return center + Vector3DotProduct(delta, out);
+        // Map the quarter circle to one tile of progress in both lanes.
+        // Nearest straight segments alone would jump at the inside corner.
+        constexpr float half = City::TileSize / 2;
+        const float angle = std::atan2(half + Vector3DotProduct(delta, in),
+                                       half - Vector3DotProduct(delta, out));
+        return center - half + angle * (2 * City::TileSize / PI);
+    }
+    // Cars displaced onto a sidewalk still need a nearby steering reference.
+    float best = FLT_MAX, distance = 0;
+    for (int i = 1; i < int(route.size()); ++i) {
+        const auto a = route[i-1].Center(), b = route[i].Center();
+        const auto delta = Vector3Subtract(local, a);
+        const auto step = Vector3Scale(Vector3Subtract(b, a), 1 / City::TileSize);
+        const float along = std::clamp(Vector3DotProduct(delta, step), 0.f, City::TileSize);
+        const float error = Vector3LengthSqr(Vector3Subtract(delta, Vector3Scale(step, along)));
+        if (error < best) {
+            best = error;
+            distance = (i-1) * City::TileSize + along;
+        }
+    }
+    return distance;
 }
 
 void CityBuilder::Build(Image image, unsigned textureId) {
@@ -323,7 +403,7 @@ void CityBuilder::Build(Image image, unsigned textureId) {
         // Keep overlapping buildings identical when the road window moves.
         if (!textureId) {
             const int row = int(GetPosition().z / City::TileSize) + lot.pivot.z;
-            rng.seed(m_seed + 5u * row + lot.pivot.x);
+            rng.seed(m_seed + unsigned(layout.Width()) * row + lot.pivot.x);
         }
         m_city->buildings.emplace_back(rng() & 0x7fffffff, lot);
     }
@@ -714,6 +794,13 @@ Road::Lane CityBuilder::GetLaneAt(Vector3 position, Road::Side side, float offse
                                    Vector3 heading, Vector3 exit) const {
     if (!m_city || !HasScale(m_transform)) return {};
     const auto local = ToLocalVector(m_transform, Vector3Subtract(position, m_transform.translation));
+    if (IsOneWay()) {
+        const int index = m_city->RouteIndex(local);
+        if (index < 0) return {};
+        // The ordered exit disambiguates both lanes even mid-spin or mid-pass.
+        heading = {};
+        exit = m_city->Exit(index);
+    }
     auto lane = m_city->layout.Sample(local, side, offset,
         ToLocalVector(m_transform, heading), ToLocalVector(m_transform, exit));
     if (!lane.valid) return {};
