@@ -34,6 +34,7 @@ public:
     bool managementView = false;
     Vector3 CameraFocus() const;
     void Generate();
+    void StreamRoad(float playerZ);
     void SimulationUpdate(float dt) override;
     void LayoutUpdate() override;
     void Draw() override;
@@ -83,6 +84,7 @@ public:
     }
 
 private:
+    void Build(Image image, unsigned textureId);
     City::Traffic m_traffic;
     bool m_publishTraffic = false;
     struct Generated;

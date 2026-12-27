@@ -64,6 +64,29 @@ CityBuilder* Start(Lil::Assets::Texture map) {
     return city;
 }
 
+void DriveRoad() {
+    auto* city = Start({});
+    city->StreamRoad(0);
+    auto* car = Spawn(-2, 0, 0, 0);
+    car->SetRotation(QuaternionIdentity());
+    car->m_autopilot = false;
+    car->input = Car::Controls{Road::Right, 1};
+    Step(60);
+    car->input->lane = Road::Left;
+    for (int i = 0; i < 300; ++i) {
+        city->StreamRoad(car->GetPosition().z);
+        Step(1);
+    }
+    const auto p = car->GetPosition();
+    Check(p.z > 64 && std::abs(p.x - 2) < 0.4f, "lane change across streamed road");
+    Check(city->CarCount() == 1, "manual car missing from traffic");
+    car->input = Car::Controls{Road::Left, 0, 1};
+    Step(300);
+    const float stopped = car->GetPosition().z;
+    Step(60);
+    Check(std::abs(car->GetPosition().z - stopped) < 0.2f, "manual braking");
+}
+
 void SkidSpeeds(Lil::Assets::Texture map) {
     for (float speed : {3.f, 5.f, 6.f, 8.f, 10.f, 15.f, 20.f}) {
         auto* city = Start(map);
@@ -400,6 +423,7 @@ int main(int argc, char**) {
     UnloadImage(image);
     auto loopTexture = LoadTexture("assets/city_example.png");
     Lil::Assets::TextureAdd(loop,loopTexture);
+    DriveRoad();
     JunctionPriority();
     MergeSpace(straight);
     LateOncoming(straight);

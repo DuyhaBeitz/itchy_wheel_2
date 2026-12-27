@@ -271,7 +271,21 @@ void CityBuilder::Generate() {
     if (!texture) return;
     Image image = LoadImageFromTexture(*texture);
     if (!image.data) return;
-    m_city = std::make_unique<Generated>(*this, texture->id, image);
+    Build(image, texture->id);
+}
+
+void CityBuilder::StreamRoad(float playerZ) {
+    // Advance eight rows at a time, keeping a single continuous physics slab.
+    const int first = int(std::floor(playerZ / (8 * City::TileSize))) * 8 - 16;
+    if (m_city && GetPosition().z == first * City::TileSize) return;
+    SetPosition({-2 * City::TileSize, 0, first * City::TileSize});
+    Image strip = GenImageColor(5, 48, WHITE);
+    ImageDrawLine(&strip, 2, 0, 2, strip.height - 1, BLACK);
+    Build(strip, 0);
+}
+
+void CityBuilder::Build(Image image, unsigned textureId) {
+    m_city = std::make_unique<Generated>(*this, textureId, image);
     UnloadImage(image);
 
     const auto& layout = m_city->layout;
@@ -305,8 +319,14 @@ void CityBuilder::Generate() {
     }
 
     std::mt19937 rng(m_seed);
-    for (const auto& lot : layout.Buildings())
+    for (const auto& lot : layout.Buildings()) {
+        // Keep overlapping buildings identical when the road window moves.
+        if (!textureId) {
+            const int row = int(GetPosition().z / City::TileSize) + lot.pivot.z;
+            rng.seed(m_seed + 5u * row + lot.pivot.x);
+        }
         m_city->buildings.emplace_back(rng() & 0x7fffffff, lot);
+    }
     UpdateInstances(true);
 }
 
@@ -512,6 +532,7 @@ void CityBuilder::LayoutUpdate() {
         m_publishTraffic = false;
     }
     Actor::LayoutUpdate();
+    if (m_city && !m_city->textureId) return;
     const auto* texture = m_map.IsSet() && Lil::Assets::TextureExists(m_map)
         ? Lil::Assets::GetTextureData(m_map) : nullptr;
     if (!texture) {

@@ -41,8 +41,11 @@ void Car::SimulationUpdate(float dt) {
         const float speed = bodies.GetLinearVelocity(m_body_id).Length();
         city->RegisterCar({GetID(), center, forward, m_halfLength, m_halfWidth, speed,
                            m_autopilot ? std::max(0.f, m_cruise_speed) : speed, m_passing});
-        if (m_autopilot) Drive(*city, position, forward, speed, dt);
-    } else if (m_autopilot) {
+        if (m_autopilot || input) {
+            const auto controls = m_autopilot ? Autopilot(*city, position, forward, speed, dt) : *input;
+            Drive(*city, position, forward, speed, controls);
+        }
+    } else if (m_autopilot || input) {
         mRight = mForward = 0;
         mBrake = 1;
     }
@@ -58,15 +61,13 @@ void Car::SimulationUpdate(float dt) {
     UpdateTireEffects(dt, city);
 }
 
-void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt) {
+Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt) {
     const auto side = m_side == Road::Left ? Road::Left : Road::Right;
     auto lane = city.GetLaneAt(position, side, 0, forward);
-    mForward = mRight = mHandBrake = 0;
-    mBrake = 1;
     if (!lane.valid) {
         m_passing = {};
         m_offset = 0;
-        return;
+        return {side, 0, 1};
     }
 
     const float nose = m_halfLength + m_center;
@@ -162,9 +163,6 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
     float desired = city.JunctionSpeed(GetID(), lane, nose, 2*m_halfLength, speed,
                                        std::max(0.f, m_cruise_speed));
     if (yielding) desired *= 0.65f;
-    // At 15 m/s a short aim distance makes the car countersteer too late.
-    const float lookahead = std::clamp(1.4f + speed*0.40f, 1.8f, 7.5f);
-    auto aim = lane.point;
     auto sample = lane;
     for (float d = 0.5f; d <= nose + std::max(scan, speed * 1.5f + 6); d += 0.5f) {
         const auto next = Vector3Add(sample.point, Vector3Scale(sample.tangent, 0.5f));
@@ -173,7 +171,6 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
             desired = std::min(desired, std::max(0.f, d - nose - gap));
             break;
         }
-        if (d <= lookahead) aim = sample.point;
         if (Vector3DotProduct(sample.tangent, lane.tangent) < 0.92f)
             desired = std::min(desired, 2.6f + std::max(0.f, d-3)*0.6f);
         if (d < nose) continue;
@@ -194,10 +191,28 @@ void Car::Drive(CityBuilder& city, Vector3 position, Vector3 forward, float spee
         break;
     }
 
+    return {side, std::clamp((desired-speed)*0.45f, 0.f, 1.f),
+            desired < 0.05f ? 1.f : std::clamp((speed-desired)*0.45f, 0.f, 1.f), m_offset};
+}
+
+void Car::Drive(const CityBuilder& city, Vector3 position, Vector3 forward, float speed, Controls controls) {
+    auto lane = city.GetLaneAt(position, controls.lane, controls.offset, forward);
+    mHandBrake = mRight = 0;
+    mForward = lane.valid ? controls.throttle : 0;
+    mBrake = lane.valid ? controls.brake : 1;
+    if (!lane.valid) return;
+
+    // At 15 m/s a short aim distance makes the car countersteer too late.
+    const float lookahead = std::clamp(1.4f + speed*0.40f, 1.8f, 7.5f);
+    auto aim = lane.point;
+    for (float d = 0.5f; d <= lookahead; d += 0.5f) {
+        const auto next = Vector3Add(aim, Vector3Scale(lane.tangent, 0.5f));
+        lane = city.GetLaneAt(next, controls.lane, controls.offset, lane.tangent);
+        if (!lane.valid) break;
+        aim = lane.point;
+    }
     const auto toAim = Vector3Subtract(aim, position);
     const float turn = std::atan2(Vector3DotProduct(toAim, Vector3CrossProduct(forward, {0,1,0})),
                                   Vector3DotProduct(toAim, forward));
     mRight = std::clamp(1.6f * turn, -1.f, 1.f);
-    mForward = std::clamp((desired-speed)*0.45f, 0.f, 1.f);
-    mBrake = desired < 0.05f ? 1.f : std::clamp((speed-desired)*0.45f, 0.f, 1.f);
 }

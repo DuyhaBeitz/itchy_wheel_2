@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Vehicle.hpp"
+#include <optional>
 #include "Components/TextureParticleEmitterComponent.hpp"
 #include "CityLayout.hpp"
 #include "Render/Light.hpp"
@@ -18,6 +19,12 @@ public:
     LIL_REFLECTABLE()
 
     int m_model = 0;
+    struct Controls {
+        Road::Side lane = Road::Right;
+        float throttle = 0, brake = 0;
+        float offset = 0; // Relative to lane center during a pass.
+    };
+    std::optional<Controls> input;
     bool m_autopilot = true;
     bool m_overtakes = false;
     int m_side = Road::Right;
@@ -91,7 +98,8 @@ private:
     void AlignChassis();
     Transform WheelTransform(const Wheel& wheel) const;
     CityBuilder* FindCity();
-    void Drive(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt);
+    void Drive(const CityBuilder& city, Vector3 position, Vector3 forward, float speed, Controls controls);
+    Controls Autopilot(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt);
 };
 
 LIL_REFLECT(Car, bases<Vehicle>,

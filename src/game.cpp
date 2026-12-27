@@ -1,15 +1,9 @@
 #include <algorithm>
-#include <cmath>
-#include "Character.hpp"
-#include "Heightmap.hpp"
+#include <vector>
 #include "Car.hpp"
 #include "CityLook.hpp"
 #include "Components/LightComponent.hpp"
-#include "Components/AnimatedModelComponent.hpp"
-#include "Components/InstancedModelComponent.hpp"
-#include "BuildingGeneratorComponent.hpp"
 #include "CityBuilder.hpp"
-#include "utils/FileHelper.hpp"
 #include "lil3d/lil3d.h"
 
 #include "Assets.hpp"
@@ -37,7 +31,6 @@ Music ambient;
 bool debug = false;
 
 void InitGame();
-void SetupInputs();
 void UpdateGame();
 void DrawGame();
 void UpdateDrawFrame();
@@ -64,46 +57,7 @@ int main() {
     return 0;
 }
 
-// Populate only the bundled example when the scene has no authored traffic.
-static uuids::uuid followedCar{};
 namespace {
-struct ManagementCamera {
-    Vector3 focus{}, goal{};
-    float yaw = PI/4, targetYaw = PI/4;
-    float distance = 86, targetDistance = 86;
-
-    Camera Update(float frameTime) {
-        const float seconds = std::min(frameTime, 0.1f);
-        const float blend = 1.f - std::exp(-12.f * seconds);
-        if (IsKeyPressed(KEY_Q)) targetYaw -= PI/2;
-        if (IsKeyPressed(KEY_E)) targetYaw += PI/2;
-        yaw += (targetYaw - yaw) * blend;
-        if (std::abs(targetYaw - yaw) < 0.0001f) yaw = targetYaw;
-        targetDistance = std::clamp(targetDistance * std::exp(-0.14f * GetMouseWheelMove()), 24.f, 190.f);
-        distance += (targetDistance - distance) * blend;
-        if (std::abs(targetDistance - distance) < 0.001f) distance = targetDistance;
-
-        const Vector3 back{std::sin(yaw),0,std::cos(yaw)};
-        const Vector3 right{back.z,0,-back.x};
-        const auto held = [](int key, int arrow) { return int(IsKeyDown(key) || IsKeyDown(arrow)); };
-        auto pan = right * float(held(KEY_D, KEY_RIGHT) - held(KEY_A, KEY_LEFT))
-                 + back * float(held(KEY_S, KEY_DOWN) - held(KEY_W, KEY_UP));
-        goal = goal + Vector3Normalize(pan) * (seconds * distance * 0.55f);
-        constexpr float pitch = 37.f * DEG2RAD;
-        if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-            const auto delta = GetMouseDelta();
-            const float units = 2 * distance * std::tan(15.f * DEG2RAD) / std::max(1, GetScreenHeight());
-            goal = goal - (right * delta.x + back * (delta.y / std::sin(pitch))) * units;
-        }
-        focus = Vector3Lerp(focus, goal, blend);
-        if (Vector3DistanceSqr(focus, goal) < 0.000001f) focus = goal;
-        const auto eye = focus + back * (distance * std::cos(pitch)) + Vector3{0,distance * std::sin(pitch),0};
-        return {eye, focus, {0,1,0}, 30, CAMERA_PERSPECTIVE};
-    }
-} management;
-bool chase = false;
-
-// Drawing and picking must agree on the letterboxed game viewport.
 Rectangle SceneViewport() {
     const float w = GetScreenWidth(), h = GetScreenHeight();
     const auto& texture = render_texture.texture;
@@ -112,66 +66,85 @@ Rectangle SceneViewport() {
     return {(w - width)/2, (h - height)/2, width, height};
 }
 
-void SelectCar(Vector2 mouse) {
-    const auto viewport = SceneViewport();
-    if (viewport.width <= 0 || viewport.height <= 0 || !CheckCollisionPointRec(mouse, viewport)) return;
-    const auto& texture = render_texture.texture;
-    const Vector2 pixel{(mouse.x - viewport.x) * texture.width / viewport.width,
-                        (mouse.y - viewport.y) * texture.height / viewport.height};
-    auto* hit = Lil::World().PickActor(pixel, texture.width, texture.height, Game::GetCamera());
-    if (auto* selected = dynamic_cast<Car*>(hit)) {
-        followedCar = selected->GetID();
-        chase = true;
-    }
+CityBuilder* city;
+Car* player;
+std::vector<Car*> traffic;
+
+Car* SpawnCar(float z, bool incoming, int model) {
+    auto* car = Lil::World().CreateActor<Car>();
+    car->SetCity(*city);
+    car->m_model = model;
+    const Vector3 heading{0, 0, incoming ? -1.f : 1.f};
+    const auto lane = city->GetLaneAt({0,0,z}, Road::Right, 0, heading);
+    car->SetPosition(lane.point + Vector3{0,0.8f,0});
+    car->SetRotation(QuaternionFromAxisAngle({0,1,0}, incoming ? PI : 0.f));
+    car->LayoutUpdate();
+    return car;
 }
 
-void CenterView() {
-    for (auto& [id, actor] : Lil::World().Actors()) {
-        if (auto* city = dynamic_cast<CityBuilder*>(actor.get())) {
-            city->LayoutUpdate();
-            management = {};
-            management.focus = management.goal = city->CameraFocus();
-            return;
+void UpdateTraffic(float z) {
+    float last = z - 64, incoming = z - 64, first = z + 160;
+    std::erase_if(traffic, [&](Car* car) {
+        const float at = car->GetPosition().z;
+        if (at < z - 56 || at > z + 160) {
+            Lil::World().DestroyActor(car);
+            return true;
         }
-    }
-}
-}
-
-static void InitTraffic() {
-    auto& world = Lil::World();
-    CityBuilder* city = nullptr;
-    for (auto& [id, actor] : world.Actors()) {
-        if (dynamic_cast<Car*>(actor.get())) {
-            followedCar = id;
-            return;
+        if (Vector3RotateByQuaternion({0,0,1}, car->GetRotation()).z < 0) {
+            incoming = std::max(incoming, at);
+        } else {
+            first = std::min(first, at);
+            last = std::max(last, at);
         }
-        auto* candidate = dynamic_cast<CityBuilder*>(actor.get());
-        if (candidate && candidate->m_map.Key() == "city_example.png" && candidate->m_collides)
-            city = candidate;
-    }
-    if (!city) return;
+        return false;
+    });
 
-    city->LayoutUpdate();
-    auto spawn = [&](City::Cell cell, int direction, int model, float speed, bool overtakes) {
-        const auto rotation = city->GetRotation();
-        const auto p = Vector3Add(city->GetPosition(), Vector3RotateByQuaternion(cell.Center(), rotation));
-        const auto heading = Vector3RotateByQuaternion(City::Steps[direction].Center(), rotation);
-        const auto lane = city->GetLaneAt(p, Road::Right, 0, heading);
-        if (!lane.valid) return;
-        auto* car = world.CreateActor<Car>();
-        car->SetCity(*city);
-        car->m_model = model;
-        car->m_cruise_speed = speed;
-        car->m_overtakes = overtakes;
-        car->SetPosition(Vector3Add(lane.point, {0,0.8f,0}));
-        car->SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(lane.tangent.x, lane.tangent.z)));
-        car->LayoutUpdate();
-        if (followedCar.is_nil()) followedCar = car->GetID();
+    auto spawn = [&](float at, bool oncoming) {
+        auto* car = SpawnCar(at, oncoming, GetRandomValue(0, CarModels.count - 1));
+        car->m_cruise_speed = float(GetRandomValue(int(city->m_min_cruise_speed), int(city->m_max_cruise_speed)));
+        car->m_overtakes = GetRandomValue(0, 99) < city->m_overtake_percent;
+        traffic.push_back(car);
     };
-    spawn({5,3}, 0, 2, 5, true);
-    spawn({13,5}, 1, 4, 4, false);
-    spawn({11,13}, 2, 0, 5, true);
-    spawn({3,11}, 3, 1, 4, false);
+    // Fill ahead as we gain on traffic, and from behind when it gains on us.
+    if (first > z - 8) spawn(z - 48, false);
+    if (last < z - 56) {
+        last = z + 24;
+        spawn(last, false);
+    }
+    while (last < z + 100) {
+        last += GetRandomValue(32, 52);
+        spawn(last, false);
+    }
+    if (incoming < z - 56) {
+        incoming = z + 50;
+        spawn(incoming, true);
+    }
+    while (incoming < z + 88) {
+        incoming += GetRandomValue(44, 68);
+        spawn(incoming, true);
+    }
+}
+
+void InitRoad() {
+    auto* sun = Lil::World().CreateComponent<LightComponent>();
+    sun->m_range = 40;
+    sun->SetRotation({-0.143076f, 0.245502f, -0.294332f, 0.912492f});
+    sun->UpdateLight();
+    city = Lil::World().CreateActor<CityBuilder>();
+    city->StreamRoad(0);
+    player = SpawnCar(0, false, 0);
+    player->m_autopilot = false;
+    player->input.emplace();
+    UpdateTraffic(0);
+}
+
+void ReadControls() {
+    auto& input = *player->input;
+    if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) input.lane = Road::Left;
+    if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) input.lane = Road::Right;
+    input.brake = IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN);
+    input.throttle = !input.brake && (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP));
+}
 }
 
 void InitGame() {
@@ -200,23 +173,13 @@ void InitGame() {
 
     Lil::Engine().Get().Init();
     Game::Init();
-    Lil::SceneManager().LoadScene("assets/scenes/scene.json");
-
-    InitTraffic();
-    CenterView();
-
+    InitRoad();
     Lil::World().SetSimulationGoing(true);
 
     // ambient = LoadMusicStream("assets/mixkit-european-forest-ambience-1213.wav");
     // PlayMusicStream(ambient);
 
     Lil::Audio().SetSFXVolume(0.1f);
-
-    SetupInputs();
-}
-
-void SetupInputs() {
-
 }
 
 void UpdateGame() {
@@ -236,16 +199,6 @@ void UpdateGame() {
         night = !night;
         CityLook::SetPalette(night ? CityLook::night : CityLook::day);
     }
-    static bool cutaways = true;
-    if (IsKeyPressed(KEY_B)) cutaways = !cutaways;
-    // Pick against the frame the player clicked, before traffic moves.
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !IsCursorHidden())
-        SelectCar(GetMousePosition());
-    if (IsKeyPressed(KEY_C)) chase = !chase;
-    if (IsKeyPressed(KEY_HOME)) {
-        chase = false;
-        CenterView();
-    }
     if (IsKeyPressed(KEY_ONE)) CityLook::outline.normals = !CityLook::outline.normals;
     if (IsKeyPressed(KEY_TWO)) CityLook::outline.depth = !CityLook::outline.depth;
     if (IsKeyPressed(KEY_O)) {
@@ -260,29 +213,19 @@ void UpdateGame() {
     if (IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
     #endif
 
+    ReadControls();
     Lil::Engine::Get().Update(GetFrameTime(), physics_step);
-    auto* car = Lil::World().GetActor(followedCar);
-    chase = chase && car;
-    for (auto& [id, actor] : Lil::World().Actors())
-        if (auto* city = dynamic_cast<CityBuilder*>(actor.get())) city->managementView = !chase && cutaways;
-    if (!chase) {
-        Game::GetCamera() = management.Update(GetFrameTime());
-    } else {
-        const auto p = car->GetPosition();
-        auto forward = Vector3RotateByQuaternion({0,0,1}, car->GetRotation());
-        forward.y = 0;
-        forward = Vector3Normalize(forward);
-        const auto right = Vector3CrossProduct(forward, {0,1,0});
-        const auto eye = p - forward*6.f - right*2.6f + Vector3{0,3.1f,0};
-        Game::GetCamera() = Camera{eye, p + forward*4.f + Vector3{0,0.6f,0}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
-    }
+    const auto p = player->GetPosition();
+    city->StreamRoad(p.z);
+    UpdateTraffic(p.z);
+
+    // Follow the road axis so steering corrections don't swing the view.
+    Game::GetCamera() = Camera{p + Vector3{2.6f, 4.6f, -8.f},
+                               p + Vector3{0, 0.4f, 5.f}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
 }
 
 void DrawGame() {
-    // A centimeter near plane loses depth precision at city scale. Keep
-    // it proportional to the orbit radius, with room for close chase shots.
-    const double nearPlane = chase ? 0.15 : management.distance * 0.025;
-    rlSetClipPlanes(nearPlane, rlGetCullDistanceFar());
+    rlSetClipPlanes(0.15, rlGetCullDistanceFar());
     Lil::Render::BeginView(Game::GetCamera(), {0, 0, float(render_texture.texture.width), float(render_texture.texture.height)}, &render_texture);
     Lil::Render::BeginScene();
         Lil::World().Draw();
@@ -300,9 +243,6 @@ void DrawGame() {
     DrawTexturePro(texture, {0, 0, float(texture.width), -float(texture.height)},
                    SceneViewport(), {0,0}, 0, WHITE);
     EndShaderMode();
-    Game::GetHUD().Draw();
-    DrawFPS(100, 100);
-    Lil::Input::Draw();
 
     EndDrawing();
 }

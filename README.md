@@ -45,9 +45,14 @@ Run the desktop layout tests with
 
 ### Cars and traffic
 
-The game starts four cars on `city_example.png` if the scene has no cars
-and the city has collisions enabled. The camera follows the taxi. Placing
-your own `Car` actors in the editor replaces the demo traffic.
+The game generates a straight two-way road and rows of buildings as you
+drive. Hold **W / Up** to accelerate or **S / Down** to brake. Release both
+to coast. **A / Left** selects the oncoming lane and **D / Right** returns
+to the right lane. Each selection persists until you change it.
+
+The player and autopilot both use `Car::Controls` for lane, throttle and
+brake. The autopilot also offsets its lane target during passes. The game
+builds its own road at startup. The editor still uses authored maps and cars.
 
 To populate a level, pause simulation and select the `CityBuilder` in the editor.
 
@@ -125,15 +130,9 @@ cmake --build build --target city_traffic_tests
 
 ### Game rendering
 
-The game opens over the city in an angled perspective view. Pan with **WASD**,
-arrows or a right/middle mouse drag. Scroll to zoom, rotate in quarter turns
-with **Q/E**, and reset with **Home**. **Left-click a car** to follow it.
-Click another car to switch targets. **C** returns to the previous management
-view or resumes following the selected car. **N** switches between day and night. Press **B** to toggle between
-full-height buildings and automatic cutaways. Only foreground buildings that
-block lanes within two tiles of the camera target retract. Editor geometry
-and collisions stay intact.
-Both outline modes start enabled. **1** toggles normal creases, **2** toggles
+The camera follows the player from above and behind, offset toward oncoming
+traffic. **N** switches between day and night.
+**1** toggles normal creases, **2** toggles
 depth silhouettes, and **O** cycles black, plum, navy and white. Set any
 raylib RGBA color in `CityLook::outline.color` for custom ink. Normals are
 reconstructed from scene depth, so texture details and HUD text stay clean.
