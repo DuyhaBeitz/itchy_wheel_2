@@ -35,6 +35,7 @@ public:
     float m_pass_offset = -3.0f;
     // Runtime tuning. Authored cars keep the original physics defaults.
     float m_squeeze = 0.5f; // Fraction of optional passing space to give up.
+    float m_tireFriction = 1.f;
     float m_massLift = 0.10f;
     float m_throttleScale = 1.f, m_brakeScale = 1.f;
     bool m_headlights = false;

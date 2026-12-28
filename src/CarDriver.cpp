@@ -85,9 +85,12 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
     }
 
     const float nose = m_halfLength + m_center;
-    const float gap = std::max(0.25f, m_clearance);
+    const float followGap = std::max(0.25f, m_clearance);
+    const float caution = 1 - std::clamp(m_squeeze, 0.f, 1.f);
+    constexpr float safetyGap = 1.f;
+    const float mergeGap = safetyGap + 2 * caution;
     const float probe = m_halfWidth + 0.15f;
-    const float scan = std::max(gap, m_check_distance);
+    const float scan = std::max(safetyGap, m_check_distance);
     const bool oneWay = city.IsOneWay();
     const float passOffset = oneWay ? -4.f : std::clamp(m_pass_offset, -4.f, -2.f);
     const auto right = Vector3CrossProduct(lane.tangent, {0,1,0});
@@ -101,7 +104,7 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
     };
 
     // A car being passed holds its lane and leaves room for the merge.
-    const auto* alongside = box(passingLane, -m_halfLength-gap, nose+gap);
+    const auto* alongside = box(passingLane, -m_halfLength-mergeGap, nose+mergeGap);
     const bool yielding = alongside && alongside->passing == GetID();
     if (IsPassing() && !oneWay) {
         const auto* target = city.GetCar(m_passing);
@@ -110,8 +113,8 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
         // side streets. Drop back while we can still return behind the lead.
         const auto* incoming = box(passingLane, 0, std::max(scan, speed * 3 + 12));
         const bool conflict = incoming && Vector3DotProduct(incoming->forward, lane.tangent) < -0.5f;
-        if (!target || !m_overtakes || conflict || behind > target->halfLength + m_halfLength + gap) {
-            if (!box(lane.point, -m_halfLength-gap, nose+gap)) m_passing = {};
+        if (!target || !m_overtakes || conflict || behind > target->halfLength + m_halfLength + mergeGap) {
+            if (!box(lane.point, -m_halfLength-mergeGap, nose+mergeGap)) m_passing = {};
         }
     } else if (!IsPassing() && !yielding && m_overtakes && m_offset == 0 && city.IsStraight(position)) {
         // Look farther ahead at speed so the lane change starts before braking.
@@ -135,16 +138,16 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
                         Vector3DotProduct(next->forward, lane.tangent) < 0.9f) return false;
                     blocker = next;
                 }
-                const float margin = (1 - std::clamp(m_squeeze, 0.f, 1.f)) * scan;
-                const float rear = m_halfLength - m_center + gap + margin;
+                const float margin = caution * scan;
+                const float rear = m_halfLength - m_center + safetyGap + margin;
                 // Don't trade lanes for a shorter queue with less free road.
-                const float room = std::max(separation, nose + gap + std::max(scan, speed * 1.25f)) + margin;
+                const float room = std::max(separation, nose + safetyGap + std::max(scan, speed * 1.25f)) + margin;
                 if (!city.IsStraight(ahead(lane.point, room)) ||
                     box(passingLane, -rear, room)) return false;
-                // Probe backwards to find the nearest follower. At the 16 m/s
-                // tuning limit it can close up to 24 m in 1.5 seconds.
-                const auto* closing = city.GetCarInBox(ahead(passingLane, -rear - 12),
-                                                       Vector3Negate(lane.tangent), 12, probe, GetID());
+                // Probe backwards to find the nearest follower. At the 32 m/s
+                // tuning limit it can close up to 48 m in 1.5 seconds.
+                const auto* closing = city.GetCarInBox(ahead(passingLane, -rear - 24),
+                                                       Vector3Negate(lane.tangent), 24, probe, GetID());
                 return !closing || Vector3DotProduct(Vector3Subtract(position, closing->position), lane.tangent)
                     > rear + closing->halfLength + std::max(0.f, closing->speed - speed) * 1.5f;
             }
@@ -154,7 +157,7 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
             if (advantage <= 0) return false;
             // Allow for the lead car moving throughout the pass and for traffic
             // approaching at our cruise speed while we are in the opposite lane.
-            const float distance = separation + lead->halfLength + m_halfLength + gap;
+            const float distance = separation + lead->halfLength + m_halfLength + mergeGap;
             const float seconds = distance / advantage + 1.25f;
             const float room = m_cruise_speed * seconds;
             if (-passOffset < probe + lead->halfWidth) return false;
@@ -188,7 +191,7 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
             // Reject a boxed-in lead. Reserve space for our whole car and
             // both gaps ahead of it, including its travel during the pass.
             const float tail = separation + lead->halfLength + 0.5f;
-            if (box(lane.point, tail, tail + 2*(m_halfLength + gap) + lead->speed * seconds))
+            if (box(lane.point, tail, tail + 2*(m_halfLength + mergeGap) + lead->speed * seconds))
                 return false;
             return !box(passingLane, front, 2*room + scan);
         };
@@ -206,11 +209,12 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
                                        std::max(0.f, m_cruise_speed));
     if (yielding) desired *= 0.65f;
     auto sample = lane;
-    for (float d = 0.5f; d <= nose + std::max(scan, speed * 1.5f + 6); d += 0.5f) {
+    const float horizon = std::max(scan, speed * 1.5f + std::max(6.f, followGap));
+    for (float d = 0.5f; d <= nose + horizon; d += 0.5f) {
         const auto next = Vector3Add(sample.point, Vector3Scale(sample.tangent, 0.5f));
         sample = city.GetLaneAt(next, side, m_offset, sample.tangent);
         if (!sample.valid || Vector3DotProduct(sample.tangent, lane.tangent) < -0.1f) {
-            desired = std::min(desired, std::max(0.f, d - nose - gap));
+            desired = std::min(desired, std::max(0.f, d - nose - safetyGap));
             break;
         }
         if (Vector3DotProduct(sample.tangent, lane.tangent) < 0.92f)
@@ -218,18 +222,24 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
         if (d < nose) continue;
         const auto* other = city.GetCarAt(sample.point, probe, GetID());
         if (!other) continue;
-        // Keep rolling into a committed pass. Still brake for a short gap
-        // if we are closing too quickly to clear the lead car.
+        const float leadSpeed = std::max(0.f, Vector3DotProduct(other->forward, sample.tangent)*other->speed);
+        const float distance = d - nose;
+        // During the lane change, brake for imminent contact with the target
+        // even at maximum squeeze. Otherwise keep accelerating past it.
         if (IsPassing() && other->id == m_passing &&
-            d - nose > std::max(0.f, speed - other->speed) * 0.55f) continue;
+            distance > safetyGap + std::max(0.f, speed - leadSpeed) * 0.55f) continue;
         // Stop early for a late oncoming pass so the passing driver still
         // has room to pull ahead of its target and return to its own lane.
         if (!other->passing.is_nil() && Vector3DotProduct(other->forward, sample.tangent) < -0.5f) {
-            desired = std::min(desired, std::max(0.f, d - nose - gap - 7.f));
+            desired = std::min(desired, std::max(0.f, distance - safetyGap - 7.f));
             break;
         }
-        const float leadSpeed = std::max(0.f, Vector3DotProduct(other->forward, sample.tangent)*other->speed);
-        desired = std::min(desired, std::max(0.f, leadSpeed + (d - nose - gap - speed*0.5f)));
+        // A long following gap must not hold a willing driver outside
+        // passing range while approaching slower traffic on a straight.
+        const bool approaching = m_overtakes && !yielding && city.IsStraight(position)
+            && other->desiredSpeed < m_cruise_speed && Vector3DotProduct(other->forward, sample.tangent) > 0.9f;
+        const float gap = IsPassing() || approaching ? safetyGap : followGap;
+        desired = std::min(desired, std::max(0.f, leadSpeed + distance - gap - speed*0.5f));
         break;
     }
 

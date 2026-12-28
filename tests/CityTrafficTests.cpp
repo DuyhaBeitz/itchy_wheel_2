@@ -125,11 +125,29 @@ void QueuePass() {
     Check(false, "failed to clear queue");
 }
 
+void FollowingDistance() {
+    auto* city = Start({});
+    city->StreamRoad(0);
+    auto* car = StreetCar(0, 0, 6);
+    car->m_clearance = 12;
+    car->m_squeeze = 1;
+    StreetCar(25, 4, 0);
+    Step(420);
+    const float stopped = car->GetPosition().z;
+    Check(stopped > 5 && stopped < 11 && car->GetVehicleState().speed < 0.2f,
+          "maximum squeeze must preserve normal following distance");
+    car->m_overtakes = true;
+    Step(120);
+    Check(car->IsPassing() || car->m_side == Road::Left,
+          "large following distance must not keep a driver outside passing range");
+}
+
 void PassingMargin() {
     auto* city = Start({});
     city->StreamRoad(0);
     auto* car = StreetCar(0, 0, 9);
     car->m_overtakes = true;
+    car->m_clearance = 24; // Maximum tuned following gap must not veto a tight pass.
     car->m_squeeze = 0;
     StreetCar(14, 4, 0);
     StreetCar(-8, 1, 0, Road::Left);
@@ -187,6 +205,23 @@ void OneWayBends() {
         Step(3);
         Check(std::abs(backwards->mRight) > 0.9f, "backwards car adopted reversed travel");
     }
+}
+
+void TireGrip(Lil::Assets::Texture map) {
+    auto brakingDistance = [&](float grip) {
+        Start(map);
+        auto* car = Spawn(12,18,0,15);
+        Step(300);
+        Check(car->GetVehicleState().speed > 10, "grip test failed to reach speed");
+        const float start = car->GetPosition().x;
+        car->m_tireFriction = grip;
+        car->m_autopilot = false;
+        car->input = Car::Controls{Road::Right, 0, 1};
+        Step(300);
+        return car->GetPosition().x - start;
+    };
+    const float lowGrip = brakingDistance(0.5f);
+    Check(brakingDistance(1.2f) < lowGrip - 1, "live tire grip should shorten hard braking");
 }
 
 void SkidSpeeds(Lil::Assets::Texture map) {
@@ -527,6 +562,7 @@ int main(int argc, char**) {
     Lil::Assets::TextureAdd(loop,loopTexture);
     DriveRoad();
     OneWayBends();
+    FollowingDistance();
     PassingMargin();
     QueuePass();
     JunctionPriority();
@@ -535,6 +571,7 @@ int main(int argc, char**) {
     Populate(straight);
     Models(straight);
     SkidMarks(straight);
+    TireGrip(straight);
     SkidSpeeds(straight);
     Passing(straight,false,false);
     Passing(straight,true,false);

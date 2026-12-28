@@ -121,6 +121,18 @@ void Car::AlignChassis() {
         auto* motion = lock.GetBody().GetMotionProperties();
         motion->SetMassProperties(motion->GetAllowedDOFs(), mass);
     }
+    // Wrap each new constraint once. Keep the SDK's tire and surface
+    // response and read the live multiplier without rebuilding the car.
+    if (m_body_id != m_alignedBody) {
+        mVehicleConstraint->SetCombineFriction(
+            [this, combine = mVehicleConstraint->GetCombineFriction()]
+            (JPH::uint wheel, float& longitudinal, float& lateral, const JPH::Body& road,
+             const JPH::SubShapeID& shapeID) {
+                combine(wheel, longitudinal, lateral, road, shapeID);
+                longitudinal *= m_tireFriction;
+                lateral *= m_tireFriction;
+            });
+    }
     m_alignedLift = m_massLift;
     m_alignedBody = m_body_id;
 }

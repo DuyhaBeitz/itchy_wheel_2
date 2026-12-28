@@ -9,14 +9,20 @@ clear the selection. F2 hides or shows the panel. Releasing a slider saves
 [assets/gameplay.json](assets/gameplay.json), which loads at startup.
 
 - Throttle and brake percentages scale pedal input for the player and AI.
+  Tire friction (0.5–2×) scales forward and lateral grip for both. The
+  police sedan, Sedan_02, taxi and Truck_01 start at 1.2×, the rest at 1×.
   Center of mass lift is measured in meters above the base physics setting.
 - AI cruise speed, clearance and overtaking apply to current and future
   drivers of that model. Each driver gets one random roll at spawn. The
   overtaking percentage determines which drivers can attempt safe passes.
-- AI squeeze controls extra space for one-way lane changes. At 0% the
-  driver wants another 10 m ahead and behind. At 100% the driver drops
-  that extra buffer but still checks vehicle size, clearance, speed and
-  traffic closing from behind. The default is 50%.
+- Following distance (0.5–4×) scales every model's AI clearance. Traffic
+  speed (0.5–2×) scales AI cruise targets. Both apply immediately.
+- Drivers preparing to pass slower traffic on a straight use a 1 m
+  base gap instead of their normal clearance. Moving cars still allow
+  braking space. AI squeeze controls the extra space for a lane change.
+  At 0% the driver wants another 10 m ahead and behind on a one-way road.
+  At 100% the driver drops that extra buffer but still checks vehicle size,
+  speed and traffic closing from behind. The default is 50%.
 - Traffic density changes spacing for incoming cars. 50% keeps the original
   spacing and 0% stops new spawns. Existing cars continue driving.
 
