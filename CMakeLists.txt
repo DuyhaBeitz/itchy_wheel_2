@@ -33,6 +33,7 @@ else()
 endif()
 
 target_link_libraries(game PRIVATE shared)
+target_sources(game PRIVATE src/Tuning.cpp)
 include(cmake/toon.cmake)
 include(lil_engine_sdk/lil_engine.cmake)
 if(ANDROID)

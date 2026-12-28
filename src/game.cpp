@@ -9,6 +9,7 @@
 
 #include "Assets.hpp"
 #include "Game.hpp"
+#include "Tuning.hpp"
 #include "rlgl.h"
 
 #include <LilEngine/LilEngine.hpp>
@@ -77,13 +78,15 @@ Car* SpawnCar(float distance, Road::Side side, int model) {
     car->SetCity(*city);
     car->m_model = model;
     car->m_side = side;
+    car->m_overtakeRoll = GetRandomValue(0, 99);
+    Tuning::Apply(*car);
     car->SetPosition(lane.point + Vector3{0,0.8f,0});
     car->SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(lane.tangent.x, lane.tangent.z)));
     car->LayoutUpdate();
     return car;
 }
 
-void UpdateTraffic(float distance) {
+void UpdateTraffic(float distance, bool initial = false) {
     float first[] = {160, 160}, last[] = {-64, -64};
     std::erase_if(traffic, [&](Car* car) {
         const float gap = city->RoadDistance(car->GetPosition()) - distance;
@@ -97,20 +100,22 @@ void UpdateTraffic(float distance) {
         return false;
     });
 
+    // Change only the gaps at the edges of the stream. Keep even the
+    // longest new gap inside the 160 m despawn boundary.
+    const float density = Tuning::Density();
+    if (density == 0) return;
+    const float spacing = 1.5f - density / 100.f;
     auto spawn = [&](float gap, Road::Side side) {
-        auto* car = SpawnCar(distance + gap, side, GetRandomValue(0, CarModels.count - 1));
-        car->m_cruise_speed = float(GetRandomValue(int(city->m_min_cruise_speed), int(city->m_max_cruise_speed)));
-        car->m_overtakes = GetRandomValue(0, 99) < city->m_overtake_percent;
-        traffic.push_back(car);
+        traffic.push_back(SpawnCar(distance + gap, side, GetRandomValue(0, CarModels.count - 1)));
     };
     for (auto side : {Road::Right, Road::Left}) {
-        if (first[side] > -8) spawn(-48, side);
-        if (last[side] < -56) {
-            last[side] = side == Road::Right ? 24 : 44;
+        if (first[side] > -48 + 40 * spacing) spawn(-48, side);
+        if (last[side] < 0) {
+            last[side] = initial ? (side == Road::Right ? 24 : 44) * spacing : 120.f;
             spawn(last[side], side);
         }
-        while (last[side] < 100) {
-            last[side] += GetRandomValue(32, 56);
+        while (last[side] < std::min(100.f, 160 - 56 * spacing)) {
+            last[side] += GetRandomValue(32, 56) * spacing;
             spawn(last[side], side);
         }
     }
@@ -127,7 +132,7 @@ void InitRoad() {
     player = SpawnCar(start, Road::Right, 0);
     player->m_autopilot = false;
     player->input.emplace();
-    UpdateTraffic(start);
+    UpdateTraffic(start, true);
 }
 
 void ReadControls() {
@@ -165,6 +170,7 @@ void InitGame() {
 
     Lil::Engine().Get().Init();
     Game::Init();
+    Tuning::Load();
     InitRoad();
     Lil::World().SetSimulationGoing(true);
 
@@ -242,6 +248,7 @@ void DrawGame() {
     DrawTexturePro(texture, {0, 0, float(texture.width), -float(texture.height)},
                    SceneViewport(), {0,0}, 0, WHITE);
     EndShaderMode();
+    Tuning::Draw(SceneViewport(), Game::GetCamera(), *player, traffic);
 
     EndDrawing();
 }

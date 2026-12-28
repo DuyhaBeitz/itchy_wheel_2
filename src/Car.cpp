@@ -111,8 +111,7 @@ void Car::AlignChassis() {
     JPH::RefConst<JPH::Shape> mounted = new JPH::RotatedTranslatedShape(
         JphVector3(m_mount.translation), JphQuat(m_mount.rotation), hull);
     // Raise the center of mass slightly for body roll without moving the wheel hubs.
-    constexpr float lift = 0.10f;
-    auto offset = JPH::Vec3(0, -cfg.half_vehicle_height + lift, 0) - mounted->GetCenterOfMass();
+    auto offset = JPH::Vec3(0, -cfg.half_vehicle_height + m_massLift, 0) - mounted->GetCenterOfMass();
     JPH::RefConst<JPH::Shape> shape = new JPH::OffsetCenterOfMassShape(mounted, offset);
     Lil::Physics().GetBodyInterface().SetShape(m_body_id, shape, false, JPH::EActivation::Activate);
     JPH::BodyLockWrite lock(Lil::Physics().GetSystem()->GetBodyLockInterface(), m_body_id);
@@ -122,6 +121,7 @@ void Car::AlignChassis() {
         auto* motion = lock.GetBody().GetMotionProperties();
         motion->SetMassProperties(motion->GetAllowedDOFs(), mass);
     }
+    m_alignedLift = m_massLift;
     m_alignedBody = m_body_id;
 }
 
@@ -132,7 +132,7 @@ void Car::LayoutUpdate() {
     }
     Vehicle::LayoutUpdate();
     m_mount.scale = m_vehicle_config.chassis_scale;
-    if (m_body_id != m_alignedBody && !m_body_id.IsInvalid()) AlignChassis();
+    if (!m_body_id.IsInvalid() && (m_body_id != m_alignedBody || m_massLift != m_alignedLift)) AlignChassis();
 
     for (int i = 0; i < 2; ++i) {
         if (!m_headlights && !m_lights[i].IsValid()) continue;

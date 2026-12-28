@@ -2,6 +2,24 @@
 To build you need lil_engine_sdk inside project's root
 ![huh](https://github.com/DuyhaBeitz/psx_game/blob/master/assets/screenshot000.png)
 
+## Live tuning
+
+In the desktop game, click a car to edit its model. Click the street to
+clear the selection. F2 hides or shows the panel. Releasing a slider saves
+[assets/gameplay.json](assets/gameplay.json), which loads at startup.
+
+- Throttle and brake percentages scale pedal input for the player and AI.
+  Center of mass lift is measured in meters above the base physics setting.
+- AI cruise speed, clearance and overtaking apply to current and future
+  drivers of that model. Each driver gets one random roll at spawn. The
+  overtaking percentage determines which drivers can attempt safe passes.
+- AI squeeze controls extra space for one-way lane changes. At 0% the
+  driver wants another 10 m ahead and behind. At 100% the driver drops
+  that extra buffer but still checks vehicle size, clearance, speed and
+  traffic closing from behind. The default is 50%.
+- Traffic density changes spacing for incoming cars. 50% keeps the original
+  spacing and 0% stops new spawns. Existing cars continue driving.
+
 ## City builder
 
 Add a `CityBuilder` actor and assign a PNG texture to `m_map`. Try
@@ -90,7 +108,11 @@ the chassis hull. On six-wheel trucks the rear pairs share a simulated axle.
   `m_clearance` sets the stopping gap. Moving cars leave extra space.
 - `m_overtakes` enables passing on clear straights when the follower has a
   higher cruise target, even after matching the lead car’s speed. Manual
-  vehicles report their measured speed as their target. A pass can extend
+  vehicles report their measured speed as their target.
+- On the one-way road, drivers look for slower vehicles through a queue,
+  change lanes when the adjacent lane has room, and stay there until
+  blocked again. They can pass multiple cars without a gap between them.
+- On two-way maps, drivers return to their lane. A pass can extend
   through a junction when the lane continues straight and the driver sees
   no traffic on either side approach. For passing, the forward box extends
   at least 1.65 seconds ahead at the higher of current and cruise speed.

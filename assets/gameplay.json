@@ -1,0 +1,95 @@
+{
+  "trafficDensity": 50.0,
+  "vehicles": {
+    "CarCarrierTruck_01": {
+      "brakePercent": 80.0,
+      "centerOfMassLift": 0.2,
+      "clearance": 4.0,
+      "cruiseSpeed": 5.6,
+      "overtakePercent": 0.0,
+      "squeezePercent": 50.0,
+      "throttlePercent": 60.0
+    },
+    "Lorry_01": {
+      "brakePercent": 100.0,
+      "centerOfMassLift": 0.5,
+      "clearance": 6.0,
+      "cruiseSpeed": 4.6,
+      "overtakePercent": 100.0,
+      "squeezePercent": 100.0,
+      "throttlePercent": 100.0
+    },
+    "Neon_drift_01": {
+      "brakePercent": 95.0,
+      "centerOfMassLift": 0.06,
+      "clearance": 1.4,
+      "cruiseSpeed": 9.0,
+      "overtakePercent": 95.0,
+      "squeezePercent": 50.0,
+      "throttlePercent": 100.0
+    },
+    "Police_sedan_01": {
+      "brakePercent": 100.0,
+      "centerOfMassLift": 0.0,
+      "clearance": 0.5,
+      "cruiseSpeed": 16.0,
+      "overtakePercent": 100.0,
+      "squeezePercent": 100.0,
+      "throttlePercent": 100.0
+    },
+    "Sedan_01": {
+      "brakePercent": 100.0,
+      "centerOfMassLift": 0.1,
+      "clearance": 2.0,
+      "cruiseSpeed": 7.0,
+      "overtakePercent": 65.0,
+      "squeezePercent": 50.0,
+      "throttlePercent": 100.0
+    },
+    "Sedan_02": {
+      "brakePercent": 95.0,
+      "centerOfMassLift": 0.5,
+      "clearance": 0.5,
+      "cruiseSpeed": 16.0,
+      "overtakePercent": 100.0,
+      "squeezePercent": 50.0,
+      "throttlePercent": 90.0
+    },
+    "Taxi": {
+      "brakePercent": 100.0,
+      "centerOfMassLift": 0.1,
+      "clearance": 0.5,
+      "cruiseSpeed": 16.0,
+      "overtakePercent": 100.0,
+      "squeezePercent": 100.0,
+      "throttlePercent": 100.0
+    },
+    "Truck_01": {
+      "brakePercent": 85.0,
+      "centerOfMassLift": 0.18,
+      "clearance": 6.0,
+      "cruiseSpeed": 16.0,
+      "overtakePercent": 20.0,
+      "squeezePercent": 50.0,
+      "throttlePercent": 70.0
+    },
+    "Van_01": {
+      "brakePercent": 90.0,
+      "centerOfMassLift": 0.5,
+      "clearance": 1.6,
+      "cruiseSpeed": 5.0,
+      "overtakePercent": 0.0,
+      "squeezePercent": 50.0,
+      "throttlePercent": 100.0
+    },
+    "Wreckler_01": {
+      "brakePercent": 10.0,
+      "centerOfMassLift": 0.15,
+      "clearance": 6.0,
+      "cruiseSpeed": 6.9,
+      "overtakePercent": 30.0,
+      "squeezePercent": 50.0,
+      "throttlePercent": 100.0
+    }
+  }
+}

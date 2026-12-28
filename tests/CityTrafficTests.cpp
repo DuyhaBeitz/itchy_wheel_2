@@ -87,6 +87,59 @@ void DriveRoad() {
     Check(std::abs(car->GetPosition().z - stopped) < 0.2f, "manual braking");
 }
 
+Car* StreetCar(float z, int model, float speed, Road::Side side = Road::Right) {
+    auto* car = Spawn(side == Road::Right ? -2 : 2, z, model, speed);
+    car->m_side = side;
+    car->SetRotation(QuaternionIdentity());
+    return car;
+}
+
+void QueuePass() {
+    auto* city = Start({});
+    city->StreamRoad(0);
+    auto* car = StreetCar(0, 2, 16, Road::Left);
+    car->m_overtakes = true;
+    car->m_clearance = 1.5f;
+    auto* taxi = StreetCar(13, 2, 16, Road::Left);
+    auto* van = StreetCar(22, 4, 3, Road::Left);
+    auto* blocker = StreetCar(2, 0, 0);
+    car->m_squeeze = 1;
+    Step(15);
+    Check(!car->IsPassing(), "occupied adjacent lane must block even maximum squeeze");
+    Lil::World().DestroyActor(blocker);
+    Step(10);
+    Check(car->IsPassing(), "equal cruise taxi in a slower queue should not prevent passing");
+    for (int i = 0; i < 480; ++i) {
+        Step(1);
+        const auto p = car->GetPosition();
+        for (auto* other : {taxi, van}) {
+            const auto q = other->GetPosition();
+            if (std::abs(p.z-q.z) < 4)
+                Check(q.x-p.x > 2, "clipped queue during lane change");
+        }
+        if (p.z < van->GetPosition().z + 12) continue;
+        Check(!car->IsPassing() && car->m_side == Road::Right && std::abs(p.x+2) < 0.4f,
+              "driver should keep the new lane after passing the queue");
+        return;
+    }
+    Check(false, "failed to clear queue");
+}
+
+void PassingMargin() {
+    auto* city = Start({});
+    city->StreamRoad(0);
+    auto* car = StreetCar(0, 0, 9);
+    car->m_overtakes = true;
+    car->m_squeeze = 0;
+    StreetCar(14, 4, 0);
+    StreetCar(-8, 1, 0, Road::Left);
+    Step(10);
+    Check(!car->IsPassing(), "cautious driver should wait for more space behind");
+    car->m_squeeze = 1;
+    Step(5);
+    Check(car->IsPassing(), "decisive driver should use a clear lane beside a parked car");
+}
+
 void OneWayBends() {
     for (auto side : {Road::Left, Road::Right}) {
         auto* city = Start({});
@@ -474,6 +527,8 @@ int main(int argc, char**) {
     Lil::Assets::TextureAdd(loop,loopTexture);
     DriveRoad();
     OneWayBends();
+    PassingMargin();
+    QueuePass();
     JunctionPriority();
     MergeSpace(straight);
     LateOncoming(straight);

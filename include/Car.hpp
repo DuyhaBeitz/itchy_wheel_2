@@ -27,11 +27,16 @@ public:
     std::optional<Controls> input;
     bool m_autopilot = true;
     bool m_overtakes = false;
+    int m_overtakeRoll = 0;
     int m_side = Road::Right;
     float m_cruise_speed = 5.0f;
     float m_check_distance = 10.0f;
     float m_clearance = 2.0f;
     float m_pass_offset = -3.0f;
+    // Runtime tuning. Authored cars keep the original physics defaults.
+    float m_squeeze = 0.5f; // Fraction of optional passing space to give up.
+    float m_massLift = 0.10f;
+    float m_throttleScale = 1.f, m_brakeScale = 1.f;
     bool m_headlights = false;
 
     Car();
@@ -85,6 +90,7 @@ private:
     std::vector<Wheel> m_wheels;
     Transform m_mount = TRANSFORM_EMPTY;
     JPH::BodyID m_alignedBody;
+    float m_alignedLift = 0;
     float m_halfLength = 0, m_halfWidth = 0, m_center = 0;
     uuids::uuid m_cityId{}, m_passing{};
     bool m_wasDriving = false;
