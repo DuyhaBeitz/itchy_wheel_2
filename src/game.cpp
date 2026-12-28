@@ -87,14 +87,16 @@ Car* SpawnCar(float distance, Road::Side side, int model) {
 }
 
 void UpdateTraffic(float distance, bool initial = false) {
-    float first[] = {160, 160}, last[] = {-64, -64};
+    float first[Road::LaneCount], last[Road::LaneCount];
+    std::fill_n(first, Road::LaneCount, 160.f);
+    std::fill_n(last, Road::LaneCount, -64.f);
     std::erase_if(traffic, [&](Car* car) {
         const float gap = city->RoadDistance(car->GetPosition()) - distance;
         if (gap < -56 || gap > 160) {
             Lil::World().DestroyActor(car);
             return true;
         }
-        const int side = car->m_side;
+        const int side = car->m_side - Road::OuterLeft;
         first[side] = std::min(first[side], gap);
         last[side] = std::max(last[side], gap);
         return false;
@@ -108,15 +110,16 @@ void UpdateTraffic(float distance, bool initial = false) {
     auto spawn = [&](float gap, Road::Side side) {
         traffic.push_back(SpawnCar(distance + gap, side, GetRandomValue(0, CarModels.count - 1)));
     };
-    for (auto side : {Road::Right, Road::Left}) {
-        if (first[side] > -48 + 40 * spacing) spawn(-48, side);
+    for (int side = 0; side < Road::LaneCount; ++side) {
+        const auto lane = Road::Side(Road::OuterLeft + side);
+        if (first[side] > -48 + 40 * spacing) spawn(-48, lane);
         if (last[side] < 0) {
-            last[side] = initial ? (side == Road::Right ? 24 : 44) * spacing : 120.f;
-            spawn(last[side], side);
+            last[side] = initial ? (lane == Road::Right ? 24 : GetRandomValue(32, 56)) * spacing : 120.f;
+            spawn(last[side], lane);
         }
         while (last[side] < std::min(100.f, 160 - 56 * spacing)) {
             last[side] += GetRandomValue(32, 56) * spacing;
-            spawn(last[side], side);
+            spawn(last[side], lane);
         }
     }
 }
@@ -127,7 +130,7 @@ void InitRoad() {
     sun->SetRotation({-0.143076f, 0.245502f, -0.294332f, 0.912492f});
     sun->UpdateLight();
     city = Lil::World().CreateActor<CityBuilder>();
-    city->StreamRoad(0);
+    city->StreamFourLanes(0);
     const float start = city->RoadDistance({0,0,0});
     player = SpawnCar(start, Road::Right, 0);
     player->m_autopilot = false;
@@ -137,8 +140,10 @@ void InitRoad() {
 
 void ReadControls() {
     auto& input = *player->input;
-    if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) input.lane = Road::Left;
-    if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) input.lane = Road::Right;
+    const bool left = IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT);
+    const bool right = IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT);
+    input.lane = Road::Side(std::clamp(input.lane + right - left,
+                                       int(Road::OuterLeft), int(Road::OuterRight)));
     input.brake = IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN);
     input.throttle = !input.brake && (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP));
 }
@@ -199,6 +204,7 @@ void UpdateGame() {
     }
     if (IsKeyPressed(KEY_ONE)) CityLook::outline.normals = !CityLook::outline.normals;
     if (IsKeyPressed(KEY_TWO)) CityLook::outline.depth = !CityLook::outline.depth;
+    if (IsKeyPressed(KEY_THREE)) CityLook::pixelize = !CityLook::pixelize;
     if (IsKeyPressed(KEY_O)) {
         static constexpr Color colors[] = {BLACK, {39,19,47,255}, {9,24,56,255}, WHITE};
         static int index = 0;
@@ -214,19 +220,13 @@ void UpdateGame() {
     ReadControls();
     Lil::Engine::Get().Update(GetFrameTime(), physics_step);
     const auto p = player->GetPosition();
-    city->StreamRoad(p.z);
+    city->StreamFourLanes(p.z);
     const float distance = city->RoadDistance(p);
     UpdateTraffic(distance);
 
-    // Look across the bend so the camera starts turning before the apex.
-    const auto ahead = city->RoadPoint(distance + 9);
-    const auto behind = city->RoadPoint(distance - 7);
-    const auto direction = Vector3Normalize(ahead - behind);
-    static Vector3 forward{0,0,1};
-    forward = Vector3Normalize(Vector3Lerp(forward, direction, 1 - std::exp(-7 * GetFrameTime())));
-    const auto left = Vector3CrossProduct({0,1,0}, forward);
-    Game::GetCamera() = Camera{p - forward*8 + left*2.6f + Vector3{0,4.6f,0},
-                               p + forward*5 + Vector3{0,0.4f,0}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
+    // Follow the road heading even if the chassis spins.
+    Game::GetCamera() = Camera{{p.x * 0.65f, p.y + 6.f, p.z - 10.f},
+                               {p.x * 0.4f, p.y + 0.4f, p.z + 7.f}, {0,1,0}, 54, CAMERA_PERSPECTIVE};
 }
 
 void DrawGame() {

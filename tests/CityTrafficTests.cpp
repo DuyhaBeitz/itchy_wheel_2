@@ -94,6 +94,31 @@ Car* StreetCar(float z, int model, float speed, Road::Side side = Road::Right) {
     return car;
 }
 
+void FourLanes() {
+    for (auto side : {Road::Left, Road::Right}) {
+        auto* city = Start({});
+        city->StreamFourLanes(0);
+        for (float z : {0.f, 70.f, 140.f}) {
+            city->StreamFourLanes(z);
+            for (int i = Road::OuterLeft; i <= Road::OuterRight; ++i) {
+                const auto lane = city->GetLaneAt({0,0,90}, Road::Side(i), 0, {0,0,-1});
+                Check(lane.valid && lane.point.x == 2 - 4*i && lane.tangent.z == 1,
+                      "four lane centers and heading must survive streaming");
+                Check(city->RoadPoint(city->RoadDistance(lane.point)).z == 90, "straight progress");
+            }
+        }
+        city->StreamFourLanes(0);
+        auto* car = StreetCar(0, 2, 16, side);
+        car->m_overtakes = true;
+        StreetCar(15, 4, 3, side);
+        StreetCar(2, 0, 0, side == Road::Left ? Road::Right : Road::Left);
+        Step(210);
+        const auto target = side == Road::Left ? Road::OuterLeft : Road::OuterRight;
+        Check(car->m_side == target && std::abs(car->GetPosition().x - (2 - 4*target)) < 0.5f,
+              "pass into the free outside lane");
+    }
+}
+
 void QueuePass() {
     auto* city = Start({});
     city->StreamRoad(0);
@@ -589,6 +614,7 @@ int main(int argc, char**) {
     Check(car->GetPosition().z > 99, "south side of loop");
     Step(1800);
     Check(car->GetPosition().x > 40 && std::abs(car->GetPosition().z - 26) < 1, "completed loop");
+    FourLanes();
     Lil::World().Clear();
     Lil::Assets::Unload();
     CloseAudioDevice();

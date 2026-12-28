@@ -4,6 +4,7 @@ uniform highp sampler2D sceneDepth;
 uniform vec4 projection; // near, far, orthographic, first distance split
 uniform vec3 sky;
 uniform vec3 style;      // near block width, channel levels, far block width
+uniform bool pixelize;
 uniform vec3 edgeSettings; // normal toggle, depth toggle, view units per pixel at unit depth
 uniform vec4 ink;
 out vec4 finalColor;
@@ -68,7 +69,7 @@ bool isEdge(ivec2 p, ivec2 pixel, ivec2 size, int block) {
 void main() {
     ivec2 size = textureSize(texture0, 0);
     ivec2 pixel = clamp(ivec2(fragTexCoord * vec2(size)), ivec2(0), size-1);
-    int block = int(style.x);
+    int block = pixelize ? int(style.x) : 1;
     float split = projection.w;
     ivec2 sampleAt = pixel;
     // The entire parent square makes the same decision before subdivision.

@@ -1,13 +1,13 @@
 {
   "followingMultiplier": 4.0,
-  "speedMultiplier": 0.7,
-  "trafficDensity": 50.0,
+  "speedMultiplier": 2.0,
+  "trafficDensity": 33.0,
   "vehicles": {
     "CarCarrierTruck_01": {
       "brakePercent": 80.0,
       "centerOfMassLift": 0.2,
       "clearance": 6.0,
-      "cruiseSpeed": 5.6,
+      "cruiseSpeed": 4.7,
       "overtakePercent": 0.0,
       "squeezePercent": 50.0,
       "throttlePercent": 60.0,
@@ -45,8 +45,8 @@
     },
     "Sedan_01": {
       "brakePercent": 100.0,
-      "centerOfMassLift": 0.1,
-      "clearance": 2.0,
+      "centerOfMassLift": 0.0,
+      "clearance": 6.0,
       "cruiseSpeed": 7.0,
       "overtakePercent": 65.0,
       "squeezePercent": 50.0,
@@ -56,7 +56,7 @@
     "Sedan_02": {
       "brakePercent": 95.0,
       "centerOfMassLift": 0.5,
-      "clearance": 0.5,
+      "clearance": 6.0,
       "cruiseSpeed": 16.0,
       "overtakePercent": 100.0,
       "squeezePercent": 50.0,
@@ -77,7 +77,7 @@
       "brakePercent": 85.0,
       "centerOfMassLift": 0.18,
       "clearance": 6.0,
-      "cruiseSpeed": 6.4,
+      "cruiseSpeed": 7.6,
       "overtakePercent": 100.0,
       "squeezePercent": 100.0,
       "throttlePercent": 70.0,
@@ -86,7 +86,7 @@
     "Van_01": {
       "brakePercent": 90.0,
       "centerOfMassLift": 0.5,
-      "clearance": 1.6,
+      "clearance": 6.0,
       "cruiseSpeed": 5.0,
       "overtakePercent": 0.0,
       "squeezePercent": 50.0,

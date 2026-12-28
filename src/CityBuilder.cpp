@@ -221,6 +221,7 @@ struct CityBuilder::Generated {
     City::Layout layout;
     std::vector<City::Cell> route;
     std::vector<int> order;
+    bool fourLanes = false;
     Transform transform = TRANSFORM_EMPTY;
     bool collides = false;
     std::unordered_map<ModelKey, std::vector<Transform>> tiles;
@@ -288,10 +289,23 @@ void CityBuilder::Generate() {
     Build(image, texture->id);
 }
 
+void CityBuilder::StreamFourLanes(float playerZ) {
+    const int first = int(std::floor(playerZ / (8 * City::TileSize))) * 8 - 16;
+    if (HasFourLanes() && GetPosition().z == first * City::TileSize) return;
+    Image strip = GenImageColor(8, 48, WHITE);
+    SetPosition({-3.5f * City::TileSize, 0, first * City::TileSize});
+    ImageDrawRectangle(&strip, 3, 0, 2, strip.height, BLACK);
+    Build(strip, 0, true);
+}
+
+bool CityBuilder::HasFourLanes() const {
+    return m_city && m_city->fourLanes;
+}
+
 void CityBuilder::StreamRoad(float playerZ) {
     // Move by eight rows. Each turn is clear of the strip boundaries.
     const int first = int(std::floor((playerZ + 16) / (8 * City::TileSize))) * 8 - 16;
-    if (IsOneWay() && GetPosition().z == first * City::TileSize) return;
+    if (m_city && !m_city->route.empty() && GetPosition().z == first * City::TileSize) return;
     SetPosition({-2 * City::TileSize, 0, first * City::TileSize});
     Image strip = GenImageColor(12, 48, WHITE);
     std::vector<City::Cell> route;
@@ -321,10 +335,11 @@ void CityBuilder::StreamRoad(float playerZ) {
 }
 
 bool CityBuilder::IsOneWay() const {
-    return m_city && !m_city->route.empty();
+    return HasFourLanes() || (m_city && !m_city->route.empty());
 }
 
 Vector3 CityBuilder::RoadPoint(float distance) const {
+    if (HasFourLanes()) return {0, 0, GetPosition().z + distance};
     const auto& route = m_city->route;
     const float index = std::clamp(distance / City::TileSize, 0.f, float(route.size()-1));
     const int i = std::min(int(index), int(route.size())-2);
@@ -333,6 +348,7 @@ Vector3 CityBuilder::RoadPoint(float distance) const {
 
 float CityBuilder::RoadDistance(Vector3 position) const {
     const Vector3 local = Vector3Subtract(position, GetPosition());
+    if (HasFourLanes()) return local.z;
     const auto& route = m_city->route;
     const int index = m_city->RouteIndex(local);
     if (index >= 0) {
@@ -364,8 +380,9 @@ float CityBuilder::RoadDistance(Vector3 position) const {
     return distance;
 }
 
-void CityBuilder::Build(Image image, unsigned textureId) {
+void CityBuilder::Build(Image image, unsigned textureId, bool fourLanes) {
     m_city = std::make_unique<Generated>(*this, textureId, image);
+    m_city->fourLanes = fourLanes;
     UnloadImage(image);
 
     const auto& layout = m_city->layout;
@@ -382,7 +399,9 @@ void CityBuilder::Build(Image image, unsigned textureId) {
                 tile("Sidewalk_01", p, 0);
                 continue;
             }
-            const auto [junction, turns] = layout.RoadTile(p);
+            // The neighboring road column is parallel, never a junction.
+            const auto [junction, turns] = fourLanes ? City::Tile{City::Junction::Straight, 1}
+                                                     : layout.RoadTile(p);
             if (junction == City::Junction::Tee || junction == City::Junction::Cross)
                 m_city->crossings.emplace(z * layout.Width() + x, Generated::Crossing{p.Center()});
             for (int dx : {-2, 2})
@@ -390,6 +409,17 @@ void CityBuilder::Build(Image image, unsigned textureId) {
                     m_city->lanes.push_back(Vector3Add(p.Center(), {float(dx),City::Surface,float(dz)}));
             const auto& set = streets[static_cast<int>(junction)];
             tile(set.road, p, turns);
+            if (fourLanes) {
+                // One paired curb spans both tiles, leaving the seam clear.
+                if (x == 3) {
+                    auto curb = Placement(p, 0);
+                    curb.translation.x += City::TileSize / 2;
+                    curb.scale.x = 2;
+                    const auto key = StreetModel(set.curb);
+                    if (key.IsSet()) m_city->tiles[key].push_back(curb);
+                }
+                continue;
+            }
             // The straight curb runs along Z while the road markings run along X.
             tile(set.curb, p, turns + (junction == City::Junction::Straight));
             // The T curb supplies a continuous barrier across its closed side.
@@ -794,6 +824,11 @@ Road::Lane CityBuilder::GetLaneAt(Vector3 position, Road::Side side, float offse
                                    Vector3 heading, Vector3 exit) const {
     if (!m_city || !HasScale(m_transform)) return {};
     const auto local = ToLocalVector(m_transform, Vector3Subtract(position, m_transform.translation));
+    if (HasFourLanes()) {
+        if (!IsStraight(position)) return {};
+        const float x = (0.5f - float(side)) * (City::TileSize / 2) - offset;
+        return {{x, City::Surface, position.z}, {0,0,1}, true};
+    }
     if (IsOneWay()) {
         const int index = m_city->RouteIndex(local);
         if (index < 0) return {};
@@ -862,7 +897,7 @@ bool CityBuilder::IsStraight(Vector3 position) const {
     if (!m_city || !HasScale(m_transform)) return false;
     const auto p = ToLocalVector(m_transform, Vector3Subtract(position, m_transform.translation));
     const City::Cell cell{int(std::floor(p.x / City::TileSize + 0.5f)), int(std::floor(p.z / City::TileSize + 0.5f))};
-    return m_city->layout.IsRoad(cell) && m_city->layout.RoadTile(cell).junction == City::Junction::Straight;
+    return m_city->layout.IsRoad(cell) && (HasFourLanes() || m_city->layout.RoadTile(cell).junction == City::Junction::Straight);
 }
 
 bool CityBuilder::IsRoadContact(JPH::BodyID body, Vector3 position) const {

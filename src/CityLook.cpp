@@ -14,7 +14,7 @@ extern "C" void SetToonLighting(Vector3, Vector3, float, Vector3);
 namespace CityLook {
 static Shader post{};
 static int nearBlock, farBlock;
-static int depthLoc, projectionLoc, styleLoc, edgeLoc, inkLoc;
+static int depthLoc, projectionLoc, styleLoc, pixelizeLoc, edgeLoc, inkLoc;
 
 void Configure() { ConfigureToonShadows(); }
 
@@ -71,6 +71,7 @@ RenderTexture Init(int w, int h) {
     depthLoc = GetShaderLocation(post, "sceneDepth");
     projectionLoc = GetShaderLocation(post, "projection");
     styleLoc = GetShaderLocation(post, "style");
+    pixelizeLoc = GetShaderLocation(post, "pixelize");
     edgeLoc = GetShaderLocation(post, "edgeSettings");
     inkLoc = GetShaderLocation(post, "ink");
     SetPalette(day);
@@ -85,6 +86,8 @@ void Begin(const RenderTexture& scene, const Camera& camera) {
     const Vector3 edge{float(outline.normals), float(outline.depth), 2.f * halfHeight / scene.texture.height};
     const auto ink = ColorNormalize(outline.color);
     BeginShaderMode(post);
+    const int enabled = pixelize;
+    SetShaderValue(post, pixelizeLoc, &enabled, SHADER_UNIFORM_INT);
     SetShaderValue(post, edgeLoc, &edge, SHADER_UNIFORM_VEC3);
     SetShaderValue(post, inkLoc, &ink, SHADER_UNIFORM_VEC4);
     SetShaderValue(post, projectionLoc, &projection, SHADER_UNIFORM_VEC4);

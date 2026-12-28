@@ -7,7 +7,10 @@
 #include <vector>
 
 namespace Road {
-enum Side { Left, Right };
+// Preserve serialized Left/Right values. The straight four-lane road adds
+// one lane on each side, ordered from the driver's left to right.
+enum Side : int { OuterLeft = -1, Left, Right, OuterRight };
+inline constexpr int LaneCount = OuterRight - OuterLeft + 1;
 
 struct Lane {
     Vector3 point{};     // Closest point on the requested lane at road height

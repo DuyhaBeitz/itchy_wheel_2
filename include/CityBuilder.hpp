@@ -34,6 +34,8 @@ public:
     bool managementView = false;
     Vector3 CameraFocus() const;
     void Generate();
+    void StreamFourLanes(float playerZ);
+    bool HasFourLanes() const;
     void StreamRoad(float playerZ);
     // Distance along the current strip, measured from its first tile.
     float RoadDistance(Vector3 position) const;
@@ -88,7 +90,7 @@ public:
     }
 
 private:
-    void Build(Image image, unsigned textureId);
+    void Build(Image image, unsigned textureId, bool fourLanes = false);
     City::Traffic m_traffic;
     bool m_publishTraffic = false;
     struct Generated;

@@ -8,6 +8,7 @@ struct Outline {
     Color color = BLACK;
 };
 inline Outline outline;
+inline bool pixelize = true;
 
 struct Palette {
     Vector3 sun, shade, sky;

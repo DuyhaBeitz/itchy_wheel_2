@@ -76,7 +76,8 @@ void Car::SimulationUpdate(float dt) {
 }
 
 Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forward, float speed, float dt) {
-    auto side = m_side == Road::Left ? Road::Left : Road::Right;
+    const bool wide = city.HasFourLanes();
+    auto side = wide ? Road::Side(m_side) : (m_side == Road::Left ? Road::Left : Road::Right);
     auto lane = DrivingLane(city, position, side, 0, forward);
     if (!lane.valid) {
         m_passing = {};
@@ -92,9 +93,15 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
     const float probe = m_halfWidth + 0.15f;
     const float scan = std::max(safetyGap, m_check_distance);
     const bool oneWay = city.IsOneWay();
-    const float passOffset = oneWay ? -4.f : std::clamp(m_pass_offset, -4.f, -2.f);
+    float passOffset = oneWay ? -4.f : std::clamp(m_pass_offset, -4.f, -2.f);
     const auto right = Vector3CrossProduct(lane.tangent, {0,1,0});
-    const auto passingLane = Vector3Add(lane.point, Vector3Scale(right, side == Road::Right ? passOffset : -passOffset));
+    // On the wide road offsets are signed along the driver's right vector.
+    // Continue in the chosen direction until the chassis reaches that lane.
+    if (wide && (side == Road::OuterLeft || m_offset > 0)) passOffset = 4.f;
+    auto adjacent = [&](float offset) {
+        return Vector3Add(lane.point, Vector3Scale(right, wide || side == Road::Right ? offset : -offset));
+    };
+    auto passingLane = adjacent(passOffset);
     auto ahead = [&](Vector3 p, float distance) {
         return Vector3Add(p, Vector3Scale(lane.tangent, distance));
     };
@@ -105,7 +112,12 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
 
     // A car being passed holds its lane and leaves room for the merge.
     const auto* alongside = box(passingLane, -m_halfLength-mergeGap, nose+mergeGap);
-    const bool yielding = alongside && alongside->passing == GetID();
+    bool yielding = alongside && alongside->passing == GetID();
+    const bool middle = wide && (side == Road::Left || side == Road::Right);
+    if (middle && !yielding) {
+        const auto* other = box(adjacent(-passOffset), -m_halfLength-mergeGap, nose+mergeGap);
+        yielding = other && other->passing == GetID();
+    }
     if (IsPassing() && !oneWay) {
         const auto* target = city.GetCar(m_passing);
         const float behind = target ? Vector3DotProduct(Vector3Subtract(position, target->position), lane.tangent) : 0;
@@ -195,7 +207,13 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
                 return false;
             return !box(passingLane, front, 2*room + scan);
         };
-        if (canPass()) m_passing = lead->id;
+        if (canPass()) {
+            m_passing = lead->id;
+        } else if (middle && lead) {
+            passOffset = -passOffset;
+            passingLane = adjacent(passOffset);
+            if (canPass()) m_passing = lead->id;
+        }
     }
 
     const float targetOffset = IsPassing() ? passOffset : 0;
@@ -247,7 +265,8 @@ Car::Controls Car::Autopilot(CityBuilder& city, Vector3 position, Vector3 forwar
     // lane reference only once the chassis has followed the steering target.
     if (oneWay && IsPassing() && m_offset == passOffset &&
         std::abs(Vector3DotProduct(Vector3Subtract(position, passingLane), right)) < 0.6f) {
-        side = side == Road::Right ? Road::Left : Road::Right;
+        side = wide ? Road::Side(side + (passOffset > 0 ? 1 : -1))
+                    : (side == Road::Right ? Road::Left : Road::Right);
         m_side = side;
         m_passing = {};
         m_offset = 0;
