@@ -72,7 +72,7 @@ CityBuilder* city;
 Car* player;
 std::vector<Car*> traffic;
 
-Car* SpawnCar(float distance, Road::Side side, int model) {
+Car* SpawnCar(float distance, Road::Side side, int model, bool autopilot = true) {
     const auto lane = city->GetLaneAt(city->RoadPoint(distance), side);
     auto* car = Lil::World().CreateActor<Car>();
     car->SetCity(*city);
@@ -80,9 +80,8 @@ Car* SpawnCar(float distance, Road::Side side, int model) {
     car->m_side = side;
     car->m_overtakeRoll = GetRandomValue(0, 99);
     Tuning::Apply(*car);
-    car->SetPosition(lane.point + Vector3{0,0.8f,0});
-    car->SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(lane.tangent.x, lane.tangent.z)));
-    car->LayoutUpdate();
+    car->m_autopilot = autopilot;
+    car->SpawnOnLane(lane);
     return car;
 }
 
@@ -132,8 +131,7 @@ void InitRoad() {
     city = Lil::World().CreateActor<CityBuilder>();
     city->StreamFourLanes(0);
     const float start = city->RoadDistance({0,0,0});
-    player = SpawnCar(start, Road::Right, 0);
-    player->m_autopilot = false;
+    player = SpawnCar(start, Road::Right, 0, false);
     player->input.emplace();
     UpdateTraffic(start, true);
 }

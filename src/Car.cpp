@@ -137,6 +137,19 @@ void Car::AlignChassis() {
     m_alignedBody = m_body_id;
 }
 
+void Car::SpawnOnLane(const Road::Lane& lane) {
+    SetPosition(Vector3Add(lane.point, {0,0.8f,0}));
+    SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(lane.tangent.x, lane.tangent.z)));
+    LayoutUpdate();
+    if (!m_autopilot || m_body_id.IsInvalid()) return;
+
+    // Match tire speed to the chassis so first contact doesn't brake the car.
+    const float speed = std::max(0.f, m_cruise_speed);
+    Lil::Physics().GetBodyInterface().SetLinearVelocity(m_body_id, JphVector3(lane.tangent) * speed);
+    for (auto* wheel : mVehicleConstraint->GetWheels())
+        wheel->SetAngularVelocity(speed / wheel->GetSettings()->mRadius);
+}
+
 void Car::LayoutUpdate() {
     if (m_loadedModel != m_model) {
         Configure();

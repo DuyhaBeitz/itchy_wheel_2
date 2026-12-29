@@ -64,6 +64,28 @@ CityBuilder* Start(Lil::Assets::Texture map) {
     return city;
 }
 
+void MovingSpawn() {
+    auto* city = Start({});
+    city->StreamFourLanes(0);
+    auto* player = Lil::World().CreateActor<Car>();
+    player->m_autopilot = false;
+    player->SpawnOnLane(city->GetLaneAt({0,0,0}, Road::Right));
+    Step(10);
+
+    const auto lane = city->GetLaneAt({0,0,50}, Road::Left);
+    auto* car = Lil::World().CreateActor<Car>();
+    car->m_side = Road::Left;
+    car->m_cruise_speed = 12;
+    car->SpawnOnLane(lane);
+    Step(2);
+    const auto* state = city->GetCar(car->GetID());
+    Check(state && std::abs(state->speed - 12) < 0.3f, "traffic must enter at cruise speed");
+    Step(13);
+    const auto travel = Vector3Subtract(car->GetPosition(), lane.point);
+    Check(Vector3DotProduct(travel, lane.tangent) > 2.7f, "traffic must roll along the lane immediately");
+    Check(std::abs(player->GetPosition().z) < 0.05f, "manual car must start at rest");
+}
+
 void DriveRoad() {
     auto* city = Start({});
     city->StreamRoad(0);
@@ -585,6 +607,7 @@ int main(int argc, char**) {
     UnloadImage(image);
     auto loopTexture = LoadTexture("assets/city_example.png");
     Lil::Assets::TextureAdd(loop,loopTexture);
+    MovingSpawn();
     DriveRoad();
     OneWayBends();
     FollowingDistance();

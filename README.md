@@ -8,15 +8,15 @@ In the desktop game, click a car to edit its model. Click the street to
 clear the selection. F2 hides or shows the panel. Releasing a slider saves
 [assets/gameplay.json](assets/gameplay.json), which loads at startup.
 
-- Throttle and brake percentages scale pedal input for the player and AI.
-  Tire friction (0.5–2×) scales forward and lateral grip for both. The
+- Throttle and brakes (0–100%) scale pedal input for the player and AI.
+  Tire friction (0.1–10×) scales forward and lateral grip for both. The
   police sedan, Sedan_02, taxi and Truck_01 start at 1.2×, the rest at 1×.
-  Center of mass lift is measured in meters above the base physics setting.
-- AI cruise speed, clearance and overtaking apply to current and future
-  drivers of that model. Each driver gets one random roll at spawn. The
+  Center of mass lift ranges from −0.5 to +1 m relative to the base setting.
+- AI cruise speed (0–40 m/s), clearance (0.3–20 m) and overtaking apply
+  to current and future drivers of that model. Each driver gets one random roll at spawn. The
   overtaking percentage determines which drivers can attempt safe passes.
-- Following distance (0.5–4×) scales every model's AI clearance. Traffic
-  speed (0.5–2×) scales AI cruise targets. Both apply immediately.
+- Following distance (0.1–10×) scales every model's AI clearance. Traffic
+  speed (0.1–4×) scales AI cruise targets. Both apply immediately.
 - Drivers preparing to pass slower traffic on a straight use a 1 m
   base gap instead of their normal clearance. Moving cars still allow
   braking space. AI squeeze controls the extra space for a lane change.

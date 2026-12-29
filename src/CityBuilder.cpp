@@ -599,9 +599,7 @@ int CityBuilder::PopulateCars() {
         car->m_model = model(rng);
         car->m_cruise_speed = speed(rng);
         car->m_overtakes = overtakes(rng);
-        car->SetPosition(Vector3Add(slot.point, {0,0.8f,0}));
-        car->SetRotation(QuaternionFromAxisAngle({0,1,0}, std::atan2(slot.tangent.x, slot.tangent.z)));
-        car->LayoutUpdate();
+        car->SpawnOnLane(slot);
         occupied.push_back(slot.point);
         if (existing + ++added >= m_target_cars) break;
     }

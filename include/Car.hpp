@@ -48,6 +48,7 @@ public:
     void Draw() override;
     RayCollision Raycast(Ray ray) const override;
 
+    void SpawnOnLane(const Road::Lane& lane);
     void SetCity(const CityBuilder& city);
     bool IsPassing() const { return !m_passing.is_nil(); }
 

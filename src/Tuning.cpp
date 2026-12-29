@@ -24,17 +24,17 @@ struct GlobalSlider {
     float value;
 };
 GlobalSlider density{{"trafficDensity", "Traffic density", "%.0f%%", 0, 100, 1, nullptr}, 50};
-GlobalSlider following{{"followingMultiplier", "Following distance", "%.1fx", .5f, 4, .1f, nullptr}, 2};
-GlobalSlider speed{{"speedMultiplier", "Traffic speed", "%.1fx", .5f, 2, .1f, nullptr}, 1};
+GlobalSlider following{{"followingMultiplier", "Following distance", "%.1fx", .1f, 10, .1f, nullptr}, 2};
+GlobalSlider speed{{"speedMultiplier", "Traffic speed", "%.1fx", .1f, 4, .1f, nullptr}, 1};
 constexpr GlobalSlider* globals[]{&density, &following, &speed};
 constexpr Slider sliders[]{
-    {"throttlePercent", "Throttle", "%.0f%%", 10, 100, 1, &Profile::throttle},
-    {"brakePercent", "Brakes", "%.0f%%", 10, 100, 1, &Profile::brake},
-    {"tireFriction", "Tire friction", "%.1fx", .5f, 2, .1f, &Profile::friction},
-    {"centerOfMassLift", "Center of mass lift", "%.2f m", 0, .5f, .01f, &Profile::lift},
-    {"cruiseSpeed", "AI cruise", "%.1f m/s", 1, 16, .1f, &Profile::speed},
+    {"throttlePercent", "Throttle", "%.0f%%", 0, 100, 1, &Profile::throttle},
+    {"brakePercent", "Brakes", "%.0f%%", 0, 100, 1, &Profile::brake},
+    {"tireFriction", "Tire friction", "%.1fx", .1f, 10, .1f, &Profile::friction},
+    {"centerOfMassLift", "Center of mass lift", "%.2f m", -.5f, 1, .01f, &Profile::lift},
+    {"cruiseSpeed", "AI cruise", "%.1f m/s", 0, 40, .1f, &Profile::speed},
     {"overtakePercent", "AI overtaking", "%.0f%%", 0, 100, 1, &Profile::passing},
-    {"clearance", "AI clearance", "%.1f m", .5f, 6, .1f, &Profile::gap},
+    {"clearance", "AI clearance", "%.1f m", .3f, 20, .1f, &Profile::gap},
     {"squeezePercent", "AI squeeze", "%.0f%%", 0, 100, 1, &Profile::squeeze}
 };
 Profile profiles[CarModels.count];
@@ -121,13 +121,16 @@ void Draw(Rectangle viewport, Camera camera, Car& player, const std::vector<Car*
     const auto mouse = GetMousePosition();
     const bool pressed = !IsCursorHidden() && IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
     // Keep the expanded panel on screen and the road visible beside it.
+    constexpr float panelWidth = 360;
+    constexpr float trackWidth = panelWidth - 32;
+    constexpr float right = panelWidth - 16;
     constexpr int divider = 45 + 44 * std::size(globals);
     constexpr float expanded = divider + 41 + 44 * std::size(sliders);
     const float targetScale = std::max(1.5f, GetScreenHeight() / 540.f);
     const float scale = std::min({targetScale, (GetScreenHeight() - 24) / (expanded + 24),
-                                  (GetScreenWidth() - 12) / 700.f});
+                                  (GetScreenWidth() - 12) / (2 * panelWidth)});
     const float height = selected < 0 ? divider + 35 : expanded;
-    const Rectangle panel{12, 12, 280*scale, (height + (saveFailed ? 24 : 0))*scale};
+    const Rectangle panel{12, 12, panelWidth*scale, (height + (saveFailed ? 24 : 0))*scale};
     if (pressed && !CheckCollisionPointRec(mouse, panel)) {
         Pick(mouse, viewport, camera, player, traffic);
         return;
@@ -137,14 +140,14 @@ void Draw(Rectangle viewport, Camera camera, Car& player, const std::vector<Car*
     DrawRectangleRounded(panel, .09f, 6, {16, 23, 36, 235});
     BeginMode2D({{12,12}, {}, 0, scale});
     DrawText("GAMEPLAY", 16, 14, 18, accent);
-    DrawText("F2  Hide", 196, 16, 16, LIGHTGRAY);
+    DrawText("F2  Hide", right-68, 16, 16, LIGHTGRAY);
     auto slider = [&](const Slider& field, float& value, int y) {
         const Vector2 local{(mouse.x-12)/scale, (mouse.y-12)/scale};
-        const bool hover = CheckCollisionPointRec(local, {10, float(y+15), 260, 28});
+        const bool hover = CheckCollisionPointRec(local, {10, float(y+15), panelWidth-20, 28});
         if (pressed && hover) dragging = &value;
         const float span = field.max - field.min;
         if (dragging == &value) {
-            const float t = std::clamp((local.x-16)/248, 0.f, 1.f);
+            const float t = std::clamp((local.x-16)/trackWidth, 0.f, 1.f);
             value = std::clamp(field.min + std::round(t*span/field.step)*field.step, field.min, field.max);
             if (field.value && player.m_model == selected) Apply(player);
             for (auto* car : traffic)
@@ -152,9 +155,9 @@ void Draw(Rectangle viewport, Camera camera, Car& player, const std::vector<Car*
         }
         DrawText(field.title, 16, y, 16, RAYWHITE);
         const char* label = TextFormat(field.format, value);
-        DrawText(label, 264-MeasureText(label, 16), y, 16, accent);
-        const float width = 248*(value-field.min)/span;
-        DrawRectangle(16, y+27, 248, 4, {73, 86, 107, 255});
+        DrawText(label, right-MeasureText(label, 16), y, 16, accent);
+        const float width = trackWidth*(value-field.min)/span;
+        DrawRectangle(16, y+27, trackWidth, 4, {73, 86, 107, 255});
         DrawRectangle(16, y+27, width, 4, accent);
         DrawCircle(16+width, y+29, hover || dragging == &value ? 8 : 6, RAYWHITE);
     };
@@ -163,7 +166,7 @@ void Draw(Rectangle viewport, Camera camera, Car& player, const std::vector<Car*
         slider(setting->field, setting->value, y);
         y += 44;
     }
-    DrawLine(16, divider, 264, divider, GRAY);
+    DrawLine(16, divider, right, divider, GRAY);
     if (selected < 0) {
         DrawText("Click a vehicle to tune it", 16, divider + 10, 16, LIGHTGRAY);
     } else {
